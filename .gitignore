@@ -17,10 +17,6 @@ venv/
 .coverage
 htmlcov/
 
-# Large datasets
-datasets/*
-!datasets/.gitkeep
-
 # Generated output
 output/*
 !output/.gitkeep
