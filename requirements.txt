@@ -1,0 +1,11 @@
+
+# Automated testing
+pytest
+
+# Data processing
+numpy
+pandas
+
+# Machine learning
+scikit-learn
+joblib
