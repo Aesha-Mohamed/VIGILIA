@@ -724,6 +724,594 @@ def discover_redirects(
 
     return analysis
 #=====================================================
+#Domain age analysis
+'''
+1. Extract the registered domain.
+2. Query domain registration information (RDAP, preferably, with WHOIS as a fallback if needed).
+3. Retrieve the domain creation date when available.
+4. Calculate its age in days.
+5. Classify the result.
+'''
+'''
+Less than 30 days=>	High-risk indicator
+30–90 days=>	Suspicious indicator
+90–365 days=>	Context-dependent
+More than 1 year=>	Older domain
+'''
+# Used to parse domain registration dates.
+from datetime import datetime, timezone
+
+# Import optional domain extraction support without exposing a missing-package import diagnostic.
+from importlib import import_module
+
+try:
+    tldextract = import_module("tldextract")
+except ImportError:
+    tldextract = None
+
+# Use the bundled Public Suffix List snapshot.
+# An empty suffix_list_urls prevents network downloads for suffix data.
+DOMAIN_EXTRACTOR = tldextract.TLDExtract(
+    suffix_list_urls=()
+)
+
+def extract_registered_domain(url: str) -> str | None:
+    """
+    Extract the registered domain from a URL.
+
+    Examples:
+        https://login.google.com -> google.com
+        https://mail.company.co.uk -> company.co.uk
+
+    IP addresses and invalid hostnames are rejected.
+
+    Returns:
+        The registered domain, or None if it cannot be extracted.
+    """
+
+    # Validate the input.
+    if not isinstance(url, str) or not url.strip():
+        return None
+
+    try:
+        # Parse the URL to obtain its hostname.
+        parsed = urlsplit(url.strip())
+
+        # Only accept HTTP and HTTPS URLs.
+        if parsed.scheme.lower() not in ("http", "https"):
+            return None
+
+        hostname = parsed.hostname
+
+        if not hostname:
+            return None
+
+        # Remove the trailing dot and normalize the hostname.
+        hostname = hostname.rstrip(".").lower()
+
+        # Reject IP addresses because they have no registered domain.
+        try:
+            ipaddress.ip_address(hostname)
+            return None
+        except ValueError:
+            pass
+
+        # Extract the registered domain using the Public Suffix List.
+        extracted = DOMAIN_EXTRACTOR(hostname)
+
+        # Reject hostnames without a recognized public suffix.
+        registered_domain = extracted.top_domain_under_public_suffix
+
+        if not registered_domain:
+            return None
+
+        return registered_domain.lower()
+
+    except ValueError:
+        # Handle malformed URL components.
+        return None
+    
+    
+
+def analyze_domain_age(
+    url: str,
+    timeout: tuple = (5, 10),
+    reference_date: datetime | None = None
+) -> dict | None:
+    """
+    Retrieve domain registration information using RDAP
+    and calculate the domain's age.
+
+    Args:
+        url: The URL whose registered domain will be analyzed.
+        timeout: HTTP connection and read timeouts.
+        reference_date: Optional date used for deterministic testing.
+
+    Returns:
+        A dictionary containing domain age and registration evidence.
+
+    Important:
+        Domain age is a risk indicator, not proof of phishing.
+        Missing registration information is reported as unknown.
+    """
+
+    # Extract the registered domain first.
+    domain = extract_registered_domain(url)
+
+    # Reject URLs from which a registered domain cannot be extracted.
+    if domain is None:
+        return None
+
+    # Check whether the HTTP library is available.
+    if requests is None:
+        return {
+            "domain": domain,
+            "creation_date": None,
+            "age_days": None,
+            "age_category": "unknown",
+            "risk_level": "unknown",
+            "status": "unavailable",
+            "source": "RDAP",
+            "error": "Requests library is unavailable."
+        }
+
+    # Use the current UTC date unless a reference date is supplied.
+    if reference_date is None:
+        reference_date = datetime.now(timezone.utc)
+
+    # Ensure the reference date has timezone information.
+    elif reference_date.tzinfo is None:
+        reference_date = reference_date.replace(
+            tzinfo=timezone.utc
+        )
+
+    # Normalize the reference date to UTC.
+    reference_date = reference_date.astimezone(timezone.utc)
+
+    # Build the RDAP lookup URL.
+    rdap_url = f"https://rdap.org/domain/{domain}"
+
+    try:
+        # Request registration information from the RDAP service.
+        response = requests.get(
+            rdap_url,
+            timeout=timeout,
+            headers={"Accept": "application/rdap+json"}
+        )
+
+        try:
+            # Raise an exception for unsuccessful HTTP responses.
+            response.raise_for_status()
+
+            # Convert the response into a Python dictionary.
+            rdap_data = response.json()
+
+        finally:
+            # Release the HTTP response resources.
+            response.close()
+
+        # Read registration events from the RDAP response.
+        events = rdap_data.get("events", [])
+
+        # Store valid registration dates.
+        creation_dates = []
+
+        for event in events:
+
+            # Read the event type and date.
+            event_action = event.get("eventAction", "").lower()
+            event_date = event.get("eventDate")
+
+            # Look for the domain's original registration event.
+            if event_action not in ("registration", "registered"):
+                continue
+
+            if not event_date:
+                continue
+
+            try:
+                # Parse the ISO 8601 date returned by RDAP.
+                parsed_date = datetime.fromisoformat(
+                    event_date.replace("Z", "+00:00")
+                )
+
+                # Normalize the date to UTC.
+                if parsed_date.tzinfo is None:
+                    parsed_date = parsed_date.replace(
+                        tzinfo=timezone.utc
+                    )
+                else:
+                    parsed_date = parsed_date.astimezone(
+                        timezone.utc
+                    )
+
+                creation_dates.append(parsed_date)
+
+            except (ValueError, TypeError):
+                # Ignore malformed registration dates.
+                continue
+
+        # If no registration date is available, return unknown.
+        if not creation_dates:
+            return {
+                "domain": domain,
+                "creation_date": None,
+                "age_days": None,
+                "age_category": "unknown",
+                "risk_level": "unknown",
+                "status": "unknown",
+                "source": "RDAP",
+                "error": "Registration date is unavailable."
+            }
+
+        # Use the earliest valid registration date.
+        creation_date = min(creation_dates)
+
+        # Reject impossible future registration dates.
+        if creation_date > reference_date:
+            return {
+                "domain": domain,
+                "creation_date": creation_date.isoformat(),
+                "age_days": None,
+                "age_category": "unknown",
+                "risk_level": "unknown",
+                "status": "unknown",
+                "source": "RDAP",
+                "error": "Registration date is in the future."
+            }
+
+        # Calculate the domain's age in complete days.
+        age_days = (reference_date - creation_date).days
+
+        # Classify the domain based on its age.
+        if age_days < 30:
+            age_category = "very_new"
+            risk_level = "high"
+
+        elif age_days < 90:
+            age_category = "new"
+            risk_level = "medium"
+
+        elif age_days < 365:
+            age_category = "recent"
+            risk_level = "informational"
+
+        else:
+            age_category = "established"
+            risk_level = "low"
+
+        # Return the registration evidence and analysis.
+        return {
+            "domain": domain,
+            "creation_date": creation_date.isoformat(),
+            "age_days": age_days,
+            "age_category": age_category,
+            "risk_level": risk_level,
+            "status": "success",
+            "source": "RDAP",
+            "error": None
+        }
+
+    except requests.RequestException:
+        # Handle network errors, timeouts, and unsuccessful requests.
+        return {
+            "domain": domain,
+            "creation_date": None,
+            "age_days": None,
+            "age_category": "unknown",
+            "risk_level": "unknown",
+            "status": "unavailable",
+            "source": "RDAP",
+            "error": "RDAP request failed."
+        }
+
+    except (ValueError, TypeError, AttributeError):
+        # Handle invalid JSON or unexpected RDAP response structures.
+        return {
+            "domain": domain,
+            "creation_date": None,
+            "age_days": None,
+            "age_category": "unknown",
+            "risk_level": "unknown",
+            "status": "unavailable",
+            "source": "RDAP",
+            "error": "Invalid RDAP response."
+        }
+#=====================================================
+#lookalike domain detection (ex: google: g00gle)
+'''
+- Detect misleading spelling variations.
+- Identify character substitutions, such as paypa1 instead of paypal.
+- Detect suspicious use of brand names in domains.
+'''
+
+# Known legitimate domains used as references for lookalike detection.
+# This list can be expanded as the project develops.
+TRUSTED_DOMAINS = {
+    "Google": "google.com",
+    "Microsoft": "microsoft.com",
+    "PayPal": "paypal.com",
+    "Amazon": "amazon.com",
+    "Facebook": "facebook.com",
+    "Apple": "apple.com",
+    "Netflix": "netflix.com",
+    "Yahoo": "yahoo.com",
+}
+
+
+
+def calculate_domain_similarity(domain_a: str, domain_b: str) -> float:
+    """
+    Calculate domain similarity using Damerau-Levenshtein distance.
+
+    This algorithm detects insertions, deletions, substitutions,
+    and adjacent character transpositions.
+
+    Returns a score between 0.0 and 1.0.
+    """
+
+    # Convert both domain labels to lowercase.
+    domain_a = domain_a.lower()
+    domain_b = domain_b.lower()
+
+    # Handle empty strings to avoid division by zero.
+    if not domain_a and not domain_b:
+        return 1.0
+
+    if not domain_a or not domain_b:
+        return 0.0
+
+    # Get the lengths of both strings.
+    len_a = len(domain_a)
+    len_b = len(domain_b)
+
+    # Create a matrix to store edit distances.
+    distance_matrix = [
+        [0] * (len_b + 1)
+        for _ in range(len_a + 1)
+    ]
+
+    # Initialize the first column.
+    for i in range(len_a + 1):
+        distance_matrix[i][0] = i
+
+    # Initialize the first row.
+    for j in range(len_b + 1):
+        distance_matrix[0][j] = j
+
+    # Calculate the minimum edit distance.
+    for i in range(1, len_a + 1):
+        for j in range(1, len_b + 1):
+
+            # No substitution is needed when characters match.
+            if domain_a[i - 1] == domain_b[j - 1]:
+                substitution_cost = 0
+            else:
+                substitution_cost = 1
+
+            # Calculate insertion, deletion, and substitution costs.
+            distance = min(
+                distance_matrix[i - 1][j] + 1,
+                distance_matrix[i][j - 1] + 1,
+                distance_matrix[i - 1][j - 1] + substitution_cost
+            )
+
+            # Detect an adjacent character transposition.
+            if (
+                i > 1
+                and j > 1
+                and domain_a[i - 1] == domain_b[j - 2]
+                and domain_a[i - 2] == domain_b[j - 1]
+            ):
+                distance = min(
+                    distance,
+                    distance_matrix[i - 2][j - 2] + 1
+                )
+
+            # Store the minimum distance for this position.
+            distance_matrix[i][j] = distance
+
+    # Retrieve the final edit distance.
+    edit_distance = distance_matrix[len_a][len_b]
+
+    # Convert edit distance into a similarity score.
+    maximum_length = max(len_a, len_b)
+
+    similarity = 1 - (edit_distance / maximum_length)
+
+    return round(similarity, 4)
+
+
+
+
+def normalize_domain_for_comparison(domain: str) -> str:
+    """Normalize common digit and Unicode homoglyph substitutions."""
+
+    import unicodedata
+
+    # Apply Unicode compatibility normalization first.
+    normalized = unicodedata.normalize("NFKC", domain.lower())
+
+    # Decode Punycode labels into their Unicode representation.
+    if normalized.startswith("xn--"):
+        try:
+            normalized = normalized.encode("ascii").decode("idna")
+        except UnicodeError:
+            pass
+
+    # Map common Cyrillic and Greek characters to visually similar Latin letters.
+    homoglyph_map = {
+        # Cyrillic characters.
+        "а": "a",
+        "е": "e",
+        "о": "o",
+        "р": "p",
+        "с": "c",
+        "х": "x",
+        "у": "y",
+        "і": "i",
+        "ј": "j",
+        "һ": "h",
+
+        # Greek characters.
+        "α": "a",
+        "ε": "e",
+        "ι": "i",
+        "ο": "o",
+        "ρ": "p",
+        "χ": "x",
+    }
+
+    # Apply the homoglyph substitutions.
+    normalized = normalized.translate(
+        str.maketrans(homoglyph_map)
+    )
+
+    # Normalize common digit substitutions.
+    normalized = normalized.translate(
+        str.maketrans({
+            "0": "o",
+            "1": "l",
+            "3": "e",
+            "5": "s",
+            "7": "t",
+        })
+    )
+
+    # Detect the common "rn" combination that imitates "m".
+    normalized = normalized.replace("rn", "m")
+
+    return normalized
+
+
+
+def detect_lookalike_domain(
+    url: str,
+    similarity_threshold: float = 0.80,
+    trusted_domains: dict[str, str] | None = None
+) -> dict | None:
+    """
+    Detect domains that closely imitate known legitimate domains.
+
+    The function compares the registered domain against our trusted-domain
+    list and checks for common character substitutions.
+
+    Returns None for invalid URLs or domains that cannot be analyzed.
+    """
+
+    # Validate the similarity threshold.
+    if (
+        not isinstance(similarity_threshold, (int, float))
+        or isinstance(similarity_threshold, bool)
+        or not 0.0 <= similarity_threshold <= 1.0
+    ):
+        return None
+    
+        # Use the supplied trusted-domain list when available.
+    # Otherwise, use the project's default trusted-domain list.
+    if trusted_domains is None:
+        trusted_domains = TRUSTED_DOMAINS
+
+    # Reject an empty or incorrectly formatted trusted-domain list.
+    if not isinstance(trusted_domains, dict) or not trusted_domains:
+        return None
+
+    # Validate every brand name and domain entry.
+    for brand, domain in trusted_domains.items():
+        if (
+            not isinstance(brand, str)
+            or not brand.strip()
+            or not isinstance(domain, str)
+            or extract_registered_domain(f"https://{domain}") != domain.lower()
+        ):
+            return None
+
+    # Extract the registered domain, such as "example.com".
+    registered_domain = extract_registered_domain(url)
+
+    if registered_domain is None:
+        return None
+
+    # Extract the registered domain label, such as "google" from "google.com".
+    extracted = DOMAIN_EXTRACTOR(registered_domain)
+    domain_label = extracted.domain.lower()
+
+    # Normalize the suspicious domain label.
+    normalized_label = normalize_domain_for_comparison(domain_label)
+
+    # Compare the domain against every trusted domain.
+    best_match = None
+    highest_similarity = 0.0
+    best_raw_similarity = 0.0
+
+    # Compare the suspicious domain against the selected trusted-domain list.
+    for brand, trusted_domain in trusted_domains.items():
+
+        # Extract the trusted domain label.
+        trusted_extracted = DOMAIN_EXTRACTOR(trusted_domain)
+        trusted_label = trusted_extracted.domain.lower()
+
+        # Exact legitimate domains should not be flagged.
+        if registered_domain == trusted_domain:
+            return {
+                "is_lookalike": False,
+                "domain": registered_domain,
+                "matched_brand": None,
+                "trusted_domain": None,
+                "similarity": 1.0,
+                "raw_similarity": 1.0,
+                "reason": "exact_trusted_domain",
+            }
+
+        # Calculate similarity before and after normalization.
+        raw_similarity = calculate_domain_similarity(
+            domain_label,
+            trusted_label
+        )
+
+        normalized_similarity = calculate_domain_similarity(
+            normalized_label,
+            trusted_label
+        )
+
+        # Keep the stronger similarity score.
+        similarity = max(raw_similarity, normalized_similarity)
+
+        if similarity > highest_similarity:
+            highest_similarity = similarity
+            best_raw_similarity = raw_similarity
+            best_match = (brand, trusted_domain)
+
+    # Return the strongest match and whether it crossed the threshold.
+    if best_match is None:
+        return {
+            "is_lookalike": False,
+            "domain": registered_domain,
+            "matched_brand": None,
+            "trusted_domain": None,
+            "similarity": 0.0,
+            "raw_similarity": 0.0,
+            "reason": "no_trusted_domain_match",
+        }
+
+    brand, trusted_domain = best_match
+
+    is_lookalike = highest_similarity >= similarity_threshold
+
+    return {
+        "is_lookalike": is_lookalike,
+        "domain": registered_domain,
+        "matched_brand": brand if is_lookalike else None,
+        "trusted_domain": trusted_domain if is_lookalike else None,
+        "similarity": round(highest_similarity, 4),
+        "raw_similarity": round(best_raw_similarity, 4),
+        "reason": (
+            "similar_to_trusted_domain"
+            if is_lookalike
+            else "below_similarity_threshold"
+        ),
+    }
+#=====================================================
 
 
 

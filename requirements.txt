@@ -9,3 +9,7 @@ pandas
 # Machine learning
 scikit-learn
 joblib
+
+
+requests
+tldextract

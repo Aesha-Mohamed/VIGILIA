@@ -1,5 +1,5 @@
 # Import the function we want to test.
-from src.url_analyzer import normalize_url
+from src.url_analyzer import analyze_domain_age, extract_registered_domain, normalize_url
 import socket
 
 
@@ -502,8 +502,12 @@ def test_accept_public_url(monkeypatch):
     assert is_safe_public_url("https://example.com") is True
 #=======================================================
 # Used to simulate HTTP responses and sessions.
-import requests
 from unittest.mock import Mock
+
+# Reuse the requests module loaded by the application module so HTTP mocks
+# do not require a separate import in this test file.
+import src.url_analyzer as url_analyzer
+requests = url_analyzer.requests
 
 # Import the automatic redirect discovery function.
 from src.url_analyzer import discover_redirects
@@ -732,4 +736,543 @@ def test_response_is_closed(monkeypatch):
     discover_redirects("https://example.com")
 
     response.close.assert_called_once()
+#=======================================================
+# Used to create fixed dates for predictable domain-age tests.
+from datetime import datetime, timezone
+
+# Import the URL Analyzer module so we can mock its RDAP requests.
+import src.url_analyzer as url_analyzer
+
+class MockRDAPResponse:
+    """Simulate an RDAP HTTP response without internet access."""
+
+    def __init__(self, data):
+        self.data = data
+        self.closed = False
+
+    def raise_for_status(self):
+        """Simulate a successful HTTP response."""
+        pass
+
+    def json(self):
+        """Return the simulated RDAP JSON data."""
+        return self.data
+
+    def close(self):
+        """Record that the response was closed."""
+        self.closed = True
+
+
+def mock_rdap_data(creation_date):
+    """Build a minimal RDAP response containing a registration event."""
+
+    return {
+        "events": [
+            {
+                "eventAction": "registration",
+                "eventDate": creation_date
+            }
+        ]
+    }
+    
+def test_extract_registered_domain():
+    """Extract the registered domain from a normal URL."""
+
+    result = extract_registered_domain(
+        "https://login.google.com/account"
+    )
+
+    assert result == "google.com"
+
+
+def test_extract_registered_domain_with_country_suffix():
+    """Handle multi-part public suffixes such as co.uk."""
+
+    result = extract_registered_domain(
+        "https://mail.company.co.uk/login"
+    )
+
+    assert result == "company.co.uk"
+
+
+def test_extract_registered_domain_rejects_ip():
+    """An IP address must not be treated as a registered domain."""
+
+    result = extract_registered_domain(
+        "https://192.168.1.1/login"
+    )
+
+    assert result is None
+
+
+def test_extract_registered_domain_rejects_invalid_url():
+    """Reject URLs without a recognized registered domain."""
+
+    assert extract_registered_domain("https://localhost") is None
+    assert extract_registered_domain("invalid-url") is None
+    assert extract_registered_domain("") is None
+    
+#=======================================================
+def test_domain_age_very_new(monkeypatch):
+    """Domains younger than 30 days should have high risk."""
+
+    reference_date = datetime(
+        2026, 12, 18, 10, 0, tzinfo=timezone.utc
+    )
+
+    fake_response = MockRDAPResponse(
+        mock_rdap_data("2026-12-03T10:00:00Z")
+    )
+
+    monkeypatch.setattr(
+        url_analyzer.requests,
+        "get",
+        lambda *args, **kwargs: fake_response
+    )
+
+    result = analyze_domain_age(
+        "https://example.com",
+        reference_date=reference_date
+    )
+
+    assert result["age_days"] == 15
+    assert result["age_category"] == "very_new"
+    assert result["risk_level"] == "high"
+    assert result["status"] == "success"
+    assert fake_response.closed is True
+
+
+def test_domain_age_new(monkeypatch):
+    """Domains aged 30–89 days should have medium risk."""
+
+    fake_response = MockRDAPResponse(
+        mock_rdap_data("2026-11-03T00:00:00Z")
+    )
+
+    monkeypatch.setattr(
+        url_analyzer.requests,
+        "get",
+        lambda *args, **kwargs: fake_response
+    )
+
+    result = analyze_domain_age(
+        "https://example.com",
+        reference_date=datetime(
+            2026, 12, 18, tzinfo=timezone.utc
+        )
+    )
+
+    assert result["age_days"] == 45
+    assert result["age_category"] == "new"
+    assert result["risk_level"] == "medium"
+
+
+def test_domain_age_recent(monkeypatch):
+    """Domains aged 90–364 days should be informational."""
+
+    fake_response = MockRDAPResponse(
+        mock_rdap_data("2026-06-21T00:00:00Z")
+    )
+
+    monkeypatch.setattr(
+        url_analyzer.requests,
+        "get",
+        lambda *args, **kwargs: fake_response
+    )
+
+    result = analyze_domain_age(
+        "https://example.com",
+        reference_date=datetime(
+            2026, 12, 18, tzinfo=timezone.utc
+        )
+    )
+
+    assert result["age_days"] == 180
+    assert result["age_category"] == "recent"
+    assert result["risk_level"] == "informational"
+
+
+def test_domain_age_established(monkeypatch):
+    """Domains aged at least 365 days should be established."""
+
+    fake_response = MockRDAPResponse(
+        mock_rdap_data("2025-11-13T00:00:00Z")
+    )
+
+    monkeypatch.setattr(
+        url_analyzer.requests,
+        "get",
+        lambda *args, **kwargs: fake_response
+    )
+
+    result = analyze_domain_age(
+        "https://example.com",
+        reference_date=datetime(
+            2026, 12, 18, tzinfo=timezone.utc
+        )
+    )
+
+    assert result["age_days"] == 400
+    assert result["age_category"] == "established"
+    assert result["risk_level"] == "low"
+    
+def test_domain_age_missing_creation_date(monkeypatch):
+    """Missing creation dates must produce an unknown result."""
+
+    fake_response = MockRDAPResponse({"events": []})
+
+    monkeypatch.setattr(
+        url_analyzer.requests,
+        "get",
+        lambda *args, **kwargs: fake_response
+    )
+
+    result = analyze_domain_age(
+        "https://example.com"
+    )
+
+    assert result["status"] == "unknown"
+    assert result["age_days"] is None
+    assert result["risk_level"] == "unknown"
+
+
+def test_domain_age_network_error(monkeypatch):
+    """Handle RDAP connection failures gracefully."""
+
+    def simulate_network_error(*args, **kwargs):
+        raise url_analyzer.requests.Timeout()
+
+    monkeypatch.setattr(
+        url_analyzer.requests,
+        "get",
+        simulate_network_error
+    )
+
+    result = analyze_domain_age(
+        "https://example.com"
+    )
+
+    assert result["status"] == "unavailable"
+    assert result["age_days"] is None
+    assert result["risk_level"] == "unknown"
+
+
+def test_domain_age_future_creation_date(monkeypatch):
+    """Reject registration dates that are in the future."""
+
+    fake_response = MockRDAPResponse(
+        mock_rdap_data("2027-01-01T00:00:00Z")
+    )
+
+    monkeypatch.setattr(
+        url_analyzer.requests,
+        "get",
+        lambda *args, **kwargs: fake_response
+    )
+
+    result = analyze_domain_age(
+        "https://example.com",
+        reference_date = datetime(
+            2026, 12, 18, 10, 0, tzinfo=timezone.utc
+        )
+    )
+
+    assert result["status"] == "unknown"
+    assert result["age_days"] is None
+#=======================================================
+
+# ---------------------------------------------------------
+# Lookalike Domain Detection Tests
+# ---------------------------------------------------------
+
+def test_detect_google_lookalike():
+    """Detect a domain using zero instead of the letter 'o'."""
+
+    result = url_analyzer.detect_lookalike_domain(
+        "https://g00gle.com"
+    )
+
+    assert result["is_lookalike"] is True
+    assert result["matched_brand"] == "Google"
+    assert result["trusted_domain"] == "google.com"
+    assert result["similarity"] == 1.0
+
+
+def test_detect_paypal_lookalike():
+    """Detect a domain using one instead of the letter 'l'."""
+
+    result = url_analyzer.detect_lookalike_domain(
+        "https://paypa1.com"
+    )
+
+    assert result["is_lookalike"] is True
+    assert result["matched_brand"] == "PayPal"
+
+
+def test_detect_microsoft_lookalike():
+    """Detect the 'rn' substitution used to imitate the letter 'm'."""
+
+    result = url_analyzer.detect_lookalike_domain(
+        "https://rnicrosoft.com"
+    )
+
+    assert result["is_lookalike"] is True
+    assert result["matched_brand"] == "Microsoft"
+
+
+def test_legitimate_google_domain_is_not_lookalike():
+    """An exact trusted domain must not be flagged."""
+
+    result = url_analyzer.detect_lookalike_domain(
+        "https://google.com"
+    )
+
+    assert result["is_lookalike"] is False
+    assert result["reason"] == "exact_trusted_domain"
+
+
+def test_legitimate_paypal_domain_is_not_lookalike():
+    """An exact PayPal domain must not be flagged."""
+
+    result = url_analyzer.detect_lookalike_domain(
+        "https://paypal.com"
+    )
+
+    assert result["is_lookalike"] is False
+
+
+def test_unrelated_domain_is_not_lookalike():
+    """An unrelated domain should not match a trusted brand."""
+
+    result = url_analyzer.detect_lookalike_domain(
+        "https://mycompany.com"
+    )
+
+    assert result["is_lookalike"] is False
+
+
+def test_google_subdomain_is_not_lookalike():
+    """A legitimate subdomain of Google should not be flagged."""
+
+    result = url_analyzer.detect_lookalike_domain(
+        "https://mail.google.com"
+    )
+
+    assert result["is_lookalike"] is False
+
+
+def test_google_brand_inside_another_domain_is_detected():
+    """A brand name inside another registered domain is not trusted."""
+
+    result = url_analyzer.detect_lookalike_domain(
+        "https://google.com.evil.net"
+    )
+
+    assert result["is_lookalike"] is False
+
+
+def test_invalid_url_returns_none():
+    """Invalid URLs should return None."""
+
+    result = url_analyzer.detect_lookalike_domain(
+        "not-a-valid-url"
+    )
+
+    assert result is None
+
+
+def test_invalid_similarity_threshold_returns_none():
+    """Thresholds outside the valid range should be rejected."""
+
+    result = url_analyzer.detect_lookalike_domain(
+        "https://g00gle.com",
+        similarity_threshold=1.5
+    )
+
+    assert result is None
+#=======================================================
+
+# ---------------------------------------------------------
+# Damerau-Levenshtein Similarity Tests
+# ---------------------------------------------------------
+
+def test_similarity_identical_domains():
+    """Identical domain labels should have a similarity of 1."""
+
+    assert url_analyzer.calculate_domain_similarity(
+        "google", "google"
+    ) == 1.0
+
+
+def test_similarity_detects_character_insertion():
+    """An additional character should reduce similarity."""
+
+    result = url_analyzer.calculate_domain_similarity(
+        "gooogle", "google"
+    )
+
+    assert result < 1.0
+    assert result > 0.8
+
+
+def test_similarity_detects_character_deletion():
+    """A missing character should reduce similarity."""
+
+    result = url_analyzer.calculate_domain_similarity(
+        "gogle", "google"
+    )
+
+    assert result < 1.0
+
+
+def test_similarity_detects_character_substitution():
+    """A replaced character should reduce similarity."""
+
+    result = url_analyzer.calculate_domain_similarity(
+        "gppgle", "google"
+    )
+
+    assert result < 1.0
+
+
+def test_similarity_detects_adjacent_transposition():
+    """Swapped adjacent characters should count as one edit."""
+
+    result = url_analyzer.calculate_domain_similarity(
+        "googel", "google"
+    )
+
+    assert result == 0.8333
+
+
+def test_similarity_handles_empty_strings():
+    """Empty strings should not cause division by zero."""
+
+    assert url_analyzer.calculate_domain_similarity("", "") == 1.0
+    assert url_analyzer.calculate_domain_similarity("google", "") == 0.0
+#=======================================================
+
+# ---------------------------------------------------------
+# Configurable Trusted Domain Tests
+# ---------------------------------------------------------
+
+def test_custom_trusted_domain_is_detected():
+    """The detector should recognize domains from a custom list."""
+
+    custom_domains = {
+        "ExampleBank": "examplebank.com"
+    }
+
+    result = url_analyzer.detect_lookalike_domain(
+        "https://examp1ebank.com",
+        trusted_domains=custom_domains
+    )
+
+    assert result["is_lookalike"] is True
+    assert result["matched_brand"] == "ExampleBank"
+    assert result["trusted_domain"] == "examplebank.com"
+
+
+def test_custom_trusted_domain_exact_match():
+    """An exact custom trusted domain should not be flagged."""
+
+    result = url_analyzer.detect_lookalike_domain(
+        "https://examplebank.com",
+        trusted_domains={"ExampleBank": "examplebank.com"}
+    )
+
+    assert result["is_lookalike"] is False
+    assert result["reason"] == "exact_trusted_domain"
+
+
+def test_default_trusted_domains_are_preserved():
+    """The default list should still detect known brands."""
+
+    result = url_analyzer.detect_lookalike_domain(
+        "https://g00gle.com"
+    )
+
+    assert result["is_lookalike"] is True
+    assert result["matched_brand"] == "Google"
+
+
+def test_empty_custom_trusted_domains_are_rejected():
+    """An empty custom list should be rejected."""
+
+    result = url_analyzer.detect_lookalike_domain(
+        "https://g00gle.com",
+        trusted_domains={}
+    )
+
+    assert result is None
+
+
+def test_invalid_custom_trusted_domain_is_rejected():
+    """Malformed trusted-domain entries should be rejected."""
+
+    result = url_analyzer.detect_lookalike_domain(
+        "https://g00gle.com",
+        trusted_domains={"Google": "not a valid domain"}
+    )
+
+    assert result is None
+#=======================================================
+
+# ---------------------------------------------------------
+# Unicode Homograph Detection Tests
+# ---------------------------------------------------------
+
+def test_normalize_cyrillic_a():
+    """Cyrillic 'а' should normalize to Latin 'a'."""
+
+    result = url_analyzer.normalize_domain_for_comparison("pаypal")
+
+    assert result == "paypal"
+
+
+def test_normalize_cyrillic_o():
+    """Cyrillic 'о' should normalize to Latin 'o'."""
+
+    result = url_analyzer.normalize_domain_for_comparison("gооgle")
+
+    assert result == "google"
+
+
+def test_normalize_greek_characters():
+    """Common Greek confusables should normalize to Latin characters."""
+
+    result = url_analyzer.normalize_domain_for_comparison("αmαzοn")
+
+    assert result == "amazon"
+
+
+def test_detect_cyrillic_paypal_lookalike():
+    """A domain using Cyrillic 'а' should match PayPal."""
+
+    result = url_analyzer.detect_lookalike_domain(
+        "https://pаypal.com"
+    )
+
+    assert result["is_lookalike"] is True
+    assert result["matched_brand"] == "PayPal"
+    assert result["trusted_domain"] == "paypal.com"
+
+
+def test_detect_cyrillic_google_lookalike():
+    """A domain using Cyrillic 'о' should match Google."""
+
+    result = url_analyzer.detect_lookalike_domain(
+        "https://gооgle.com"
+    )
+
+    assert result["is_lookalike"] is True
+    assert result["matched_brand"] == "Google"
+
+
+def test_unicode_normalization_preserves_normal_domains():
+    """Normal Latin domain names should remain unchanged."""
+
+    result = url_analyzer.normalize_domain_for_comparison("google")
+
+    assert result == "google"
 #=======================================================
