@@ -13,3 +13,7 @@ joblib
 
 requests
 tldextract
+beautifulsoup4
+
+# Natural language processing
+nltk

@@ -1,0 +1,3252 @@
+    {
+        "schema_version": 1,
+        "database_version": "2.0.0",
+        "last_reviewed": "2026-12-22",
+        "description": "Curated, explainable language indicators for phishing email analysis. Indicators are heuristic evidence only: a match does not prove that a message is phishing. Interpret matches alongside sender authentication, reply-to alignment, URL and domain analysis, HTML structure, attachments, threat intelligence, and the overall message context.",
+        "usage_guidance": {
+            "signal_strength": {
+                "low": "Weak contextual clue. Never use alone to classify a message as phishing.",
+                "medium": "Potentially meaningful clue. Assess surrounding text and corroborating evidence.",
+                "high": "Strongly relevant wording or request, but still not conclusive without context."
+            },
+            "brand_mentions": "Brand names are contextual only. A brand mention is not evidence of impersonation.",
+            "scoring": "Do not map signal_strength directly to a final risk score. Consider frequency, context, negation, sender identity, links, authentication, and corroborating indicators.",
+            "limitations": "This is an English-language curated starter database. It is not exhaustive and does not replace threat-intelligence feeds or trained statistical models."
+        },
+        "sources": [{
+                "source_id": "project_curated",
+                "name": "Project Curated Indicators",
+                "type": "curated",
+                "description": "Manually curated language patterns for identifying potentially suspicious email content. These indicators are heuristic signals, not proof of phishing."
+            },
+            {
+                "source_id": "project_brand_watchlist",
+                "name": "Project Brand Watchlist",
+                "type": "curated",
+                "description": "Brand and service names used as contextual indicators. A brand mention alone must never be treated as evidence of phishing."
+            }
+        ],
+        "categories": {
+            "urgency": [{
+                    "indicator_id": "urgency-001",
+                    "phrase": "urgent action required",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Creates pressure to act quickly.",
+                    "enabled": true,
+                    "tags": [
+                        "urgency"
+                    ]
+                },
+                {
+                    "indicator_id": "urgency-002",
+                    "phrase": "immediate action required",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Pressures the recipient to act without normal review.",
+                    "enabled": true,
+                    "tags": [
+                        "urgency"
+                    ]
+                },
+                {
+                    "indicator_id": "urgency-003",
+                    "phrase": "act immediately",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Uses time pressure to influence the recipient.",
+                    "enabled": true,
+                    "tags": [
+                        "urgency"
+                    ]
+                },
+                {
+                    "indicator_id": "urgency-004",
+                    "phrase": "account will be suspended",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Threatens account suspension to prompt action.",
+                    "enabled": true,
+                    "tags": [
+                        "urgency"
+                    ]
+                },
+                {
+                    "indicator_id": "urgency-005",
+                    "phrase": "limited time",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Uses a deadline or scarcity claim; common in legitimate marketing too.",
+                    "enabled": true,
+                    "tags": [
+                        "urgency"
+                    ]
+                },
+                {
+                    "indicator_id": "urgency-006",
+                    "phrase": "avoid service interruption",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Suggests service disruption unless the recipient acts.",
+                    "enabled": true,
+                    "tags": [
+                        "urgency"
+                    ]
+                },
+                {
+                    "indicator_id": "urgency-007",
+                    "phrase": "final warning",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Frames the message as a last opportunity.",
+                    "enabled": true,
+                    "tags": [
+                        "urgency"
+                    ]
+                },
+                {
+                    "indicator_id": "urgency-008",
+                    "phrase": "respond as soon as possible",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Requests a rapid response without specific context.",
+                    "enabled": true,
+                    "tags": [
+                        "urgency"
+                    ]
+                },
+                {
+                    "indicator_id": "urgency-009",
+                    "phrase": "action required today",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Introduces a short deadline.",
+                    "enabled": true,
+                    "tags": [
+                        "urgency"
+                    ]
+                },
+                {
+                    "indicator_id": "urgency-010",
+                    "phrase": "within 24 hours",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Uses a time limit; interpret with surrounding content.",
+                    "enabled": true,
+                    "tags": [
+                        "urgency"
+                    ]
+                },
+                {
+                    "indicator_id": "urgency-011",
+                    "phrase": "your immediate attention is required",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Attempts to prioritize the message through urgency.",
+                    "enabled": true,
+                    "tags": [
+                        "urgency"
+                    ]
+                },
+                {
+                    "indicator_id": "urgency-012",
+                    "phrase": "failure to respond",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Introduces consequences for not responding.",
+                    "enabled": true,
+                    "tags": [
+                        "urgency"
+                    ]
+                },
+                {
+                    "indicator_id": "urgency-013",
+                    "phrase": "deadline is approaching",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Uses a deadline as a persuasion tactic.",
+                    "enabled": true,
+                    "tags": [
+                        "urgency"
+                    ]
+                },
+                {
+                    "indicator_id": "urgency-014",
+                    "phrase": "your access expires today",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Combines access expiry with time pressure.",
+                    "enabled": true,
+                    "tags": [
+                        "urgency"
+                    ]
+                },
+                {
+                    "indicator_id": "urgency-015",
+                    "phrase": "last chance to verify",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Combines scarcity and account verification.",
+                    "enabled": true,
+                    "tags": [
+                        "urgency"
+                    ]
+                },
+                {
+                    "indicator_id": "urgency-016",
+                    "phrase": "do not delay",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Encourages action without time for scrutiny.",
+                    "enabled": true,
+                    "tags": [
+                        "urgency"
+                    ]
+                },
+                {
+                    "indicator_id": "urgency-017",
+                    "phrase": "complete this process now",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Pressures the recipient to complete a process.",
+                    "enabled": true,
+                    "tags": [
+                        "urgency"
+                    ]
+                },
+                {
+                    "indicator_id": "urgency-018",
+                    "phrase": "your account is at risk",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Uses a threat to encourage action.",
+                    "enabled": true,
+                    "tags": [
+                        "urgency"
+                    ]
+                }
+            ],
+            "credential_requests": [{
+                    "indicator_id": "credential_requests-001",
+                    "phrase": "verify your account",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Requests account verification; destination and context matter.",
+                    "enabled": true,
+                    "tags": [
+                        "credential_requests"
+                    ]
+                },
+                {
+                    "indicator_id": "credential_requests-002",
+                    "phrase": "confirm your password",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Directly asks the recipient to confirm a password.",
+                    "enabled": true,
+                    "tags": [
+                        "credential_requests"
+                    ]
+                },
+                {
+                    "indicator_id": "credential_requests-003",
+                    "phrase": "reset your password",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "May be legitimate; suspicious when unsolicited or linked.",
+                    "enabled": true,
+                    "tags": [
+                        "credential_requests"
+                    ]
+                },
+                {
+                    "indicator_id": "credential_requests-004",
+                    "phrase": "update your credentials",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Requests changes to authentication information.",
+                    "enabled": true,
+                    "tags": [
+                        "credential_requests"
+                    ]
+                },
+                {
+                    "indicator_id": "credential_requests-005",
+                    "phrase": "verify your identity",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Requests identity verification; inspect the requested data and destination.",
+                    "enabled": true,
+                    "tags": [
+                        "credential_requests"
+                    ]
+                },
+                {
+                    "indicator_id": "credential_requests-006",
+                    "phrase": "unlock your account",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Uses account-lockout language to encourage sign-in.",
+                    "enabled": true,
+                    "tags": [
+                        "credential_requests"
+                    ]
+                },
+                {
+                    "indicator_id": "credential_requests-007",
+                    "phrase": "sign in to continue",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "A generic sign-in request; assess the link and context.",
+                    "enabled": true,
+                    "tags": [
+                        "credential_requests"
+                    ]
+                },
+                {
+                    "indicator_id": "credential_requests-008",
+                    "phrase": "enter your login details",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Explicitly requests authentication details.",
+                    "enabled": true,
+                    "tags": [
+                        "credential_requests"
+                    ]
+                },
+                {
+                    "indicator_id": "credential_requests-009",
+                    "phrase": "verify your password",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Requests password verification.",
+                    "enabled": true,
+                    "tags": [
+                        "credential_requests"
+                    ]
+                },
+                {
+                    "indicator_id": "credential_requests-010",
+                    "phrase": "enter your password",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Direct request for a password.",
+                    "enabled": true,
+                    "tags": [
+                        "credential_requests"
+                    ]
+                },
+                {
+                    "indicator_id": "credential_requests-011",
+                    "phrase": "provide your username and password",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Requests a username/password pair.",
+                    "enabled": true,
+                    "tags": [
+                        "credential_requests"
+                    ]
+                },
+                {
+                    "indicator_id": "credential_requests-012",
+                    "phrase": "submit your login credentials",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Requests authentication credentials.",
+                    "enabled": true,
+                    "tags": [
+                        "credential_requests"
+                    ]
+                },
+                {
+                    "indicator_id": "credential_requests-013",
+                    "phrase": "confirm your login information",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Requests login information.",
+                    "enabled": true,
+                    "tags": [
+                        "credential_requests"
+                    ]
+                },
+                {
+                    "indicator_id": "credential_requests-014",
+                    "phrase": "validate your credentials",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Requests credential validation.",
+                    "enabled": true,
+                    "tags": [
+                        "credential_requests"
+                    ]
+                },
+                {
+                    "indicator_id": "credential_requests-015",
+                    "phrase": "re enter your password",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Requests the recipient to enter a password again.",
+                    "enabled": true,
+                    "tags": [
+                        "credential_requests"
+                    ]
+                },
+                {
+                    "indicator_id": "credential_requests-016",
+                    "phrase": "your password has expired",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Claims a password expiry to prompt a reset.",
+                    "enabled": true,
+                    "tags": [
+                        "credential_requests"
+                    ]
+                },
+                {
+                    "indicator_id": "credential_requests-017",
+                    "phrase": "password expiration notice",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Password-expiry wording; may be legitimate.",
+                    "enabled": true,
+                    "tags": [
+                        "credential_requests"
+                    ]
+                },
+                {
+                    "indicator_id": "credential_requests-018",
+                    "phrase": "keep your account active",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "May be used to induce credential submission.",
+                    "enabled": true,
+                    "tags": [
+                        "credential_requests"
+                    ]
+                },
+                {
+                    "indicator_id": "credential_requests-019",
+                    "phrase": "access your mailbox",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Generic mailbox access wording; context is essential.",
+                    "enabled": true,
+                    "tags": [
+                        "credential_requests"
+                    ]
+                },
+                {
+                    "indicator_id": "credential_requests-020",
+                    "phrase": "mailbox quota exceeded",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "May be used in fake mailbox-capacity alerts.",
+                    "enabled": true,
+                    "tags": [
+                        "credential_requests"
+                    ]
+                }
+            ],
+            "impersonation": [{
+                    "indicator_id": "impersonation-001",
+                    "phrase": "it support",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "References an IT support role; not suspicious by itself.",
+                    "enabled": true,
+                    "tags": [
+                        "impersonation"
+                    ]
+                },
+                {
+                    "indicator_id": "impersonation-002",
+                    "phrase": "technical support",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "References technical support; not suspicious by itself.",
+                    "enabled": true,
+                    "tags": [
+                        "impersonation"
+                    ]
+                },
+                {
+                    "indicator_id": "impersonation-003",
+                    "phrase": "security team",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Claims or references a security team.",
+                    "enabled": true,
+                    "tags": [
+                        "impersonation"
+                    ]
+                },
+                {
+                    "indicator_id": "impersonation-004",
+                    "phrase": "system administrator",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "References an administrative role.",
+                    "enabled": true,
+                    "tags": [
+                        "impersonation"
+                    ]
+                },
+                {
+                    "indicator_id": "impersonation-005",
+                    "phrase": "account department",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "References an account-related department.",
+                    "enabled": true,
+                    "tags": [
+                        "impersonation"
+                    ]
+                },
+                {
+                    "indicator_id": "impersonation-006",
+                    "phrase": "bank security",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Invokes a bank security authority.",
+                    "enabled": true,
+                    "tags": [
+                        "impersonation"
+                    ]
+                },
+                {
+                    "indicator_id": "impersonation-007",
+                    "phrase": "customer support",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "References customer support.",
+                    "enabled": true,
+                    "tags": [
+                        "impersonation"
+                    ]
+                },
+                {
+                    "indicator_id": "impersonation-008",
+                    "phrase": "microsoft support",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Names a technology vendor support identity.",
+                    "enabled": true,
+                    "tags": [
+                        "impersonation"
+                    ]
+                },
+                {
+                    "indicator_id": "impersonation-009",
+                    "phrase": "help desk team",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "References an internal or external help desk.",
+                    "enabled": true,
+                    "tags": [
+                        "impersonation"
+                    ]
+                },
+                {
+                    "indicator_id": "impersonation-010",
+                    "phrase": "service desk",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "References a service desk.",
+                    "enabled": true,
+                    "tags": [
+                        "impersonation"
+                    ]
+                },
+                {
+                    "indicator_id": "impersonation-011",
+                    "phrase": "network administrator",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "References a technical authority.",
+                    "enabled": true,
+                    "tags": [
+                        "impersonation"
+                    ]
+                },
+                {
+                    "indicator_id": "impersonation-012",
+                    "phrase": "chief executive officer",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "References an executive role; inspect sender identity.",
+                    "enabled": true,
+                    "tags": [
+                        "impersonation"
+                    ]
+                },
+                {
+                    "indicator_id": "impersonation-013",
+                    "phrase": "chief financial officer",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "References a finance executive; inspect sender identity.",
+                    "enabled": true,
+                    "tags": [
+                        "impersonation"
+                    ]
+                },
+                {
+                    "indicator_id": "impersonation-014",
+                    "phrase": "human resources department",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "References HR; inspect requests for sensitive information.",
+                    "enabled": true,
+                    "tags": [
+                        "impersonation"
+                    ]
+                },
+                {
+                    "indicator_id": "impersonation-015",
+                    "phrase": "payroll department",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "References payroll; inspect payment-change requests.",
+                    "enabled": true,
+                    "tags": [
+                        "impersonation"
+                    ]
+                },
+                {
+                    "indicator_id": "impersonation-016",
+                    "phrase": "official support team",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Claims official support status.",
+                    "enabled": true,
+                    "tags": [
+                        "impersonation"
+                    ]
+                },
+                {
+                    "indicator_id": "impersonation-017",
+                    "phrase": "fraud prevention department",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Invokes a fraud-prevention authority.",
+                    "enabled": true,
+                    "tags": [
+                        "impersonation"
+                    ]
+                },
+                {
+                    "indicator_id": "impersonation-018",
+                    "phrase": "account verification team",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Claims an account-verification role.",
+                    "enabled": true,
+                    "tags": [
+                        "impersonation"
+                    ]
+                },
+                {
+                    "indicator_id": "impersonation-019",
+                    "phrase": "compliance department",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "References a compliance authority.",
+                    "enabled": true,
+                    "tags": [
+                        "impersonation"
+                    ]
+                }
+            ],
+            "brand_mentions": [{
+                    "indicator_id": "brand_mentions-001",
+                    "phrase": "microsoft",
+                    "source_id": "project_brand_watchlist",
+                    "signal_strength": "low",
+                    "description": "Brand mention only; compare sender domain, links, and context.",
+                    "enabled": true,
+                    "tags": [
+                        "brand_mentions"
+                    ]
+                },
+                {
+                    "indicator_id": "brand_mentions-002",
+                    "phrase": "google",
+                    "source_id": "project_brand_watchlist",
+                    "signal_strength": "low",
+                    "description": "Brand mention only; compare sender domain, links, and context.",
+                    "enabled": true,
+                    "tags": [
+                        "brand_mentions"
+                    ]
+                },
+                {
+                    "indicator_id": "brand_mentions-003",
+                    "phrase": "paypal",
+                    "source_id": "project_brand_watchlist",
+                    "signal_strength": "low",
+                    "description": "Brand mention only; compare sender domain, links, and context.",
+                    "enabled": true,
+                    "tags": [
+                        "brand_mentions"
+                    ]
+                },
+                {
+                    "indicator_id": "brand_mentions-004",
+                    "phrase": "amazon",
+                    "source_id": "project_brand_watchlist",
+                    "signal_strength": "low",
+                    "description": "Brand mention only; compare sender domain, links, and context.",
+                    "enabled": true,
+                    "tags": [
+                        "brand_mentions"
+                    ]
+                },
+                {
+                    "indicator_id": "brand_mentions-005",
+                    "phrase": "apple",
+                    "source_id": "project_brand_watchlist",
+                    "signal_strength": "low",
+                    "description": "Brand mention only; compare sender domain, links, and context.",
+                    "enabled": true,
+                    "tags": [
+                        "brand_mentions"
+                    ]
+                },
+                {
+                    "indicator_id": "brand_mentions-006",
+                    "phrase": "outlook",
+                    "source_id": "project_brand_watchlist",
+                    "signal_strength": "low",
+                    "description": "Brand or product mention only.",
+                    "enabled": true,
+                    "tags": [
+                        "brand_mentions"
+                    ]
+                },
+                {
+                    "indicator_id": "brand_mentions-007",
+                    "phrase": "office 365",
+                    "source_id": "project_brand_watchlist",
+                    "signal_strength": "low",
+                    "description": "Brand or product mention only.",
+                    "enabled": true,
+                    "tags": [
+                        "brand_mentions"
+                    ]
+                },
+                {
+                    "indicator_id": "brand_mentions-008",
+                    "phrase": "microsoft 365",
+                    "source_id": "project_brand_watchlist",
+                    "signal_strength": "low",
+                    "description": "Brand or product mention only.",
+                    "enabled": true,
+                    "tags": [
+                        "brand_mentions"
+                    ]
+                },
+                {
+                    "indicator_id": "brand_mentions-009",
+                    "phrase": "onedrive",
+                    "source_id": "project_brand_watchlist",
+                    "signal_strength": "low",
+                    "description": "Brand or product mention only.",
+                    "enabled": true,
+                    "tags": [
+                        "brand_mentions"
+                    ]
+                },
+                {
+                    "indicator_id": "brand_mentions-010",
+                    "phrase": "sharepoint",
+                    "source_id": "project_brand_watchlist",
+                    "signal_strength": "low",
+                    "description": "Brand or product mention only.",
+                    "enabled": true,
+                    "tags": [
+                        "brand_mentions"
+                    ]
+                },
+                {
+                    "indicator_id": "brand_mentions-011",
+                    "phrase": "dropbox",
+                    "source_id": "project_brand_watchlist",
+                    "signal_strength": "low",
+                    "description": "Brand or product mention only.",
+                    "enabled": true,
+                    "tags": [
+                        "brand_mentions"
+                    ]
+                },
+                {
+                    "indicator_id": "brand_mentions-012",
+                    "phrase": "docusign",
+                    "source_id": "project_brand_watchlist",
+                    "signal_strength": "low",
+                    "description": "Brand or service mention only.",
+                    "enabled": true,
+                    "tags": [
+                        "brand_mentions"
+                    ]
+                },
+                {
+                    "indicator_id": "brand_mentions-013",
+                    "phrase": "adobe",
+                    "source_id": "project_brand_watchlist",
+                    "signal_strength": "low",
+                    "description": "Brand or product mention only.",
+                    "enabled": true,
+                    "tags": [
+                        "brand_mentions"
+                    ]
+                },
+                {
+                    "indicator_id": "brand_mentions-014",
+                    "phrase": "icloud",
+                    "source_id": "project_brand_watchlist",
+                    "signal_strength": "low",
+                    "description": "Brand or service mention only.",
+                    "enabled": true,
+                    "tags": [
+                        "brand_mentions"
+                    ]
+                },
+                {
+                    "indicator_id": "brand_mentions-015",
+                    "phrase": "facebook",
+                    "source_id": "project_brand_watchlist",
+                    "signal_strength": "low",
+                    "description": "Brand or service mention only.",
+                    "enabled": true,
+                    "tags": [
+                        "brand_mentions"
+                    ]
+                },
+                {
+                    "indicator_id": "brand_mentions-016",
+                    "phrase": "instagram",
+                    "source_id": "project_brand_watchlist",
+                    "signal_strength": "low",
+                    "description": "Brand or service mention only.",
+                    "enabled": true,
+                    "tags": [
+                        "brand_mentions"
+                    ]
+                },
+                {
+                    "indicator_id": "brand_mentions-017",
+                    "phrase": "linkedin",
+                    "source_id": "project_brand_watchlist",
+                    "signal_strength": "low",
+                    "description": "Brand or service mention only.",
+                    "enabled": true,
+                    "tags": [
+                        "brand_mentions"
+                    ]
+                },
+                {
+                    "indicator_id": "brand_mentions-018",
+                    "phrase": "netflix",
+                    "source_id": "project_brand_watchlist",
+                    "signal_strength": "low",
+                    "description": "Brand or service mention only.",
+                    "enabled": true,
+                    "tags": [
+                        "brand_mentions"
+                    ]
+                },
+                {
+                    "indicator_id": "brand_mentions-019",
+                    "phrase": "DHL",
+                    "source_id": "project_brand_watchlist",
+                    "signal_strength": "low",
+                    "description": "Brand mention only; inspect delivery claims and sender domain.",
+                    "enabled": true,
+                    "tags": [
+                        "brand_mentions"
+                    ]
+                },
+                {
+                    "indicator_id": "brand_mentions-020",
+                    "phrase": "FedEx",
+                    "source_id": "project_brand_watchlist",
+                    "signal_strength": "low",
+                    "description": "Brand mention only; inspect delivery claims and sender domain.",
+                    "enabled": true,
+                    "tags": [
+                        "brand_mentions"
+                    ]
+                }
+            ],
+            "financial_indicators": [{
+                    "indicator_id": "financial_indicators-001",
+                    "phrase": "money transfer",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "References movement of funds.",
+                    "enabled": true,
+                    "tags": [
+                        "financial_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "financial_indicators-002",
+                    "phrase": "payment verification",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Requests payment verification.",
+                    "enabled": true,
+                    "tags": [
+                        "financial_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "financial_indicators-003",
+                    "phrase": "payment confirmation",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "May be routine payment correspondence.",
+                    "enabled": true,
+                    "tags": [
+                        "financial_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "financial_indicators-004",
+                    "phrase": "bank account details",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "References sensitive financial information.",
+                    "enabled": true,
+                    "tags": [
+                        "financial_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "financial_indicators-005",
+                    "phrase": "wire transfer",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "References a bank transfer; inspect requests and beneficiary changes.",
+                    "enabled": true,
+                    "tags": [
+                        "financial_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "financial_indicators-006",
+                    "phrase": "outstanding invoice",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Invoice language alone is not suspicious.",
+                    "enabled": true,
+                    "tags": [
+                        "financial_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "financial_indicators-007",
+                    "phrase": "refund processing",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Refund language alone is not suspicious.",
+                    "enabled": true,
+                    "tags": [
+                        "financial_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "financial_indicators-008",
+                    "phrase": "change of bank details",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "A request to change beneficiary or bank details can indicate payment diversion.",
+                    "enabled": true,
+                    "tags": [
+                        "financial_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "financial_indicators-009",
+                    "phrase": "new bank account",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "May indicate changed payment instructions.",
+                    "enabled": true,
+                    "tags": [
+                        "financial_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "financial_indicators-010",
+                    "phrase": "send the payment",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Requests payment; context and recipient matter.",
+                    "enabled": true,
+                    "tags": [
+                        "financial_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "financial_indicators-011",
+                    "phrase": "payment is overdue",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Common invoice wording; not sufficient alone.",
+                    "enabled": true,
+                    "tags": [
+                        "financial_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "financial_indicators-012",
+                    "phrase": "confirm the transaction",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Requests transaction confirmation.",
+                    "enabled": true,
+                    "tags": [
+                        "financial_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "financial_indicators-013",
+                    "phrase": "beneficiary account",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "References the recipient of a transfer.",
+                    "enabled": true,
+                    "tags": [
+                        "financial_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "financial_indicators-014",
+                    "phrase": "remittance advice",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Common financial terminology; inspect attachments and context.",
+                    "enabled": true,
+                    "tags": [
+                        "financial_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "financial_indicators-015",
+                    "phrase": "invoice attached",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Attachment reference alone is not suspicious.",
+                    "enabled": true,
+                    "tags": [
+                        "financial_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "financial_indicators-016",
+                    "phrase": "process the transfer",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Requests a funds transfer.",
+                    "enabled": true,
+                    "tags": [
+                        "financial_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "financial_indicators-017",
+                    "phrase": "update payment information",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Requests changes to payment information.",
+                    "enabled": true,
+                    "tags": [
+                        "financial_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "financial_indicators-018",
+                    "phrase": "urgent payment request",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Combines payment request with urgency.",
+                    "enabled": true,
+                    "tags": [
+                        "financial_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "financial_indicators-019",
+                    "phrase": "payment has failed",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "May be used in fake payment-failure lures.",
+                    "enabled": true,
+                    "tags": [
+                        "financial_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "financial_indicators-020",
+                    "phrase": "unpaid balance",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Common billing wording; context is essential.",
+                    "enabled": true,
+                    "tags": [
+                        "financial_indicators"
+                    ]
+                }
+            ],
+            "document_government_indicators": [{
+                    "indicator_id": "document_government_indicators-001",
+                    "phrase": "review attached document",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Generic document-review request.",
+                    "enabled": true,
+                    "tags": [
+                        "document_government_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "document_government_indicators-002",
+                    "phrase": "tax refund",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Tax-related wording; not suspicious by itself.",
+                    "enabled": true,
+                    "tags": [
+                        "document_government_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "document_government_indicators-003",
+                    "phrase": "government notice",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Claims a government notice; verify sender and destination.",
+                    "enabled": true,
+                    "tags": [
+                        "document_government_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "document_government_indicators-004",
+                    "phrase": "legal action",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Uses legal consequences to pressure the recipient.",
+                    "enabled": true,
+                    "tags": [
+                        "document_government_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "document_government_indicators-005",
+                    "phrase": "download the attachment",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Requests an attachment download.",
+                    "enabled": true,
+                    "tags": [
+                        "document_government_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "document_government_indicators-006",
+                    "phrase": "document requires your signature",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Requests a signature; inspect signing destination.",
+                    "enabled": true,
+                    "tags": [
+                        "document_government_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "document_government_indicators-007",
+                    "phrase": "court notice",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Claims court-related communication.",
+                    "enabled": true,
+                    "tags": [
+                        "document_government_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "document_government_indicators-008",
+                    "phrase": "tax payment due",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Uses a tax-payment claim.",
+                    "enabled": true,
+                    "tags": [
+                        "document_government_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "document_government_indicators-009",
+                    "phrase": "official government document",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Claims official status; verify independently.",
+                    "enabled": true,
+                    "tags": [
+                        "document_government_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "document_government_indicators-010",
+                    "phrase": "case reference number",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "May lend false legitimacy to a message.",
+                    "enabled": true,
+                    "tags": [
+                        "document_government_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "document_government_indicators-011",
+                    "phrase": "summons notice",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Uses legal summons language.",
+                    "enabled": true,
+                    "tags": [
+                        "document_government_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "document_government_indicators-012",
+                    "phrase": "legal department has issued",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Invokes legal authority.",
+                    "enabled": true,
+                    "tags": [
+                        "document_government_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "document_government_indicators-013",
+                    "phrase": "view the secure document",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "May direct recipients to a credential-harvesting page.",
+                    "enabled": true,
+                    "tags": [
+                        "document_government_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "document_government_indicators-014",
+                    "phrase": "open the shared file",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Generic file-sharing instruction.",
+                    "enabled": true,
+                    "tags": [
+                        "document_government_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "document_government_indicators-015",
+                    "phrase": "download your statement",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "May be routine; inspect links and attachments.",
+                    "enabled": true,
+                    "tags": [
+                        "document_government_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "document_government_indicators-016",
+                    "phrase": "sign the document",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Signature request; inspect the signing service and sender.",
+                    "enabled": true,
+                    "tags": [
+                        "document_government_indicators"
+                    ]
+                }
+            ],
+            "account_security_indicators": [{
+                    "indicator_id": "account_security_indicators-001",
+                    "phrase": "unusual sign in activity",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Claims unusual account activity.",
+                    "enabled": true,
+                    "tags": [
+                        "account_security_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "account_security_indicators-002",
+                    "phrase": "suspicious login attempt",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Claims a suspicious login.",
+                    "enabled": true,
+                    "tags": [
+                        "account_security_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "account_security_indicators-003",
+                    "phrase": "unauthorized access",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "References unauthorized access.",
+                    "enabled": true,
+                    "tags": [
+                        "account_security_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "account_security_indicators-004",
+                    "phrase": "account has been compromised",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Uses a compromise claim to provoke action.",
+                    "enabled": true,
+                    "tags": [
+                        "account_security_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "account_security_indicators-005",
+                    "phrase": "security alert",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Generic security wording.",
+                    "enabled": true,
+                    "tags": [
+                        "account_security_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "account_security_indicators-006",
+                    "phrase": "unrecognized device",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Claims a device is not recognized.",
+                    "enabled": true,
+                    "tags": [
+                        "account_security_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "account_security_indicators-007",
+                    "phrase": "unusual activity",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Generic unusual-activity claim.",
+                    "enabled": true,
+                    "tags": [
+                        "account_security_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "account_security_indicators-008",
+                    "phrase": "new sign in detected",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Claims a new sign-in event.",
+                    "enabled": true,
+                    "tags": [
+                        "account_security_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "account_security_indicators-009",
+                    "phrase": "login attempt blocked",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Claims a blocked login.",
+                    "enabled": true,
+                    "tags": [
+                        "account_security_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "account_security_indicators-010",
+                    "phrase": "security settings changed",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Claims account settings were changed.",
+                    "enabled": true,
+                    "tags": [
+                        "account_security_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "account_security_indicators-011",
+                    "phrase": "your account is temporarily locked",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Uses account lockout as a lure.",
+                    "enabled": true,
+                    "tags": [
+                        "account_security_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "account_security_indicators-012",
+                    "phrase": "restore account access",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Requests action to restore access.",
+                    "enabled": true,
+                    "tags": [
+                        "account_security_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "account_security_indicators-013",
+                    "phrase": "protect your account",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Generic account-protection wording.",
+                    "enabled": true,
+                    "tags": [
+                        "account_security_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "account_security_indicators-014",
+                    "phrase": "review recent activity",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "May be legitimate; inspect destination.",
+                    "enabled": true,
+                    "tags": [
+                        "account_security_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "account_security_indicators-015",
+                    "phrase": "unusual mailbox activity",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Claims mailbox activity is abnormal.",
+                    "enabled": true,
+                    "tags": [
+                        "account_security_indicators"
+                    ]
+                },
+                {
+                    "indicator_id": "account_security_indicators-016",
+                    "phrase": "email account will be disabled",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Threatens mailbox or account deactivation.",
+                    "enabled": true,
+                    "tags": [
+                        "account_security_indicators"
+                    ]
+                }
+            ],
+            "payroll_hr_fraud": [{
+                    "indicator_id": "payroll_hr_fraud-001",
+                    "phrase": "update direct deposit",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Requests changes to salary payment routing.",
+                    "enabled": true,
+                    "tags": [
+                        "payroll_hr_fraud"
+                    ]
+                },
+                {
+                    "indicator_id": "payroll_hr_fraud-002",
+                    "phrase": "change your direct deposit information",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Requests a change to employee bank details.",
+                    "enabled": true,
+                    "tags": [
+                        "payroll_hr_fraud"
+                    ]
+                },
+                {
+                    "indicator_id": "payroll_hr_fraud-003",
+                    "phrase": "update your payroll information",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Requests changes to payroll data.",
+                    "enabled": true,
+                    "tags": [
+                        "payroll_hr_fraud"
+                    ]
+                },
+                {
+                    "indicator_id": "payroll_hr_fraud-004",
+                    "phrase": "review your payslip",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Payslip wording alone is not suspicious.",
+                    "enabled": true,
+                    "tags": [
+                        "payroll_hr_fraud"
+                    ]
+                },
+                {
+                    "indicator_id": "payroll_hr_fraud-005",
+                    "phrase": "view your salary statement",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Salary statement wording; inspect the link.",
+                    "enabled": true,
+                    "tags": [
+                        "payroll_hr_fraud"
+                    ]
+                },
+                {
+                    "indicator_id": "payroll_hr_fraud-006",
+                    "phrase": "employee tax information",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "References sensitive employee tax data.",
+                    "enabled": true,
+                    "tags": [
+                        "payroll_hr_fraud"
+                    ]
+                },
+                {
+                    "indicator_id": "payroll_hr_fraud-007",
+                    "phrase": "submit your bank details",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Requests sensitive bank information.",
+                    "enabled": true,
+                    "tags": [
+                        "payroll_hr_fraud"
+                    ]
+                },
+                {
+                    "indicator_id": "payroll_hr_fraud-008",
+                    "phrase": "confirm your salary account",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Requests confirmation of a salary destination.",
+                    "enabled": true,
+                    "tags": [
+                        "payroll_hr_fraud"
+                    ]
+                },
+                {
+                    "indicator_id": "payroll_hr_fraud-009",
+                    "phrase": "new payroll procedure",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "May be legitimate internal communication.",
+                    "enabled": true,
+                    "tags": [
+                        "payroll_hr_fraud"
+                    ]
+                },
+                {
+                    "indicator_id": "payroll_hr_fraud-010",
+                    "phrase": "employee records update",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Requests changes to employee records.",
+                    "enabled": true,
+                    "tags": [
+                        "payroll_hr_fraud"
+                    ]
+                },
+                {
+                    "indicator_id": "payroll_hr_fraud-011",
+                    "phrase": "benefits enrollment",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Common HR terminology.",
+                    "enabled": true,
+                    "tags": [
+                        "payroll_hr_fraud"
+                    ]
+                },
+                {
+                    "indicator_id": "payroll_hr_fraud-012",
+                    "phrase": "human resources requires your information",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Uses HR authority to request personal information.",
+                    "enabled": true,
+                    "tags": [
+                        "payroll_hr_fraud"
+                    ]
+                },
+                {
+                    "indicator_id": "payroll_hr_fraud-013",
+                    "phrase": "payroll account verification",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Requests verification of payroll access.",
+                    "enabled": true,
+                    "tags": [
+                        "payroll_hr_fraud"
+                    ]
+                },
+                {
+                    "indicator_id": "payroll_hr_fraud-014",
+                    "phrase": "salary payment failed",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "May be used to induce disclosure of bank details.",
+                    "enabled": true,
+                    "tags": [
+                        "payroll_hr_fraud"
+                    ]
+                }
+            ],
+            "invoice_billing_fraud": [{
+                    "indicator_id": "invoice_billing_fraud-001",
+                    "phrase": "please find attached invoice",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Common invoice wording; inspect sender and attachment.",
+                    "enabled": true,
+                    "tags": [
+                        "invoice_billing_fraud"
+                    ]
+                },
+                {
+                    "indicator_id": "invoice_billing_fraud-002",
+                    "phrase": "invoice payment overdue",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Common billing wording; assess context.",
+                    "enabled": true,
+                    "tags": [
+                        "invoice_billing_fraud"
+                    ]
+                },
+                {
+                    "indicator_id": "invoice_billing_fraud-003",
+                    "phrase": "revised invoice attached",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "A changed invoice may be used to substitute payment details.",
+                    "enabled": true,
+                    "tags": [
+                        "invoice_billing_fraud"
+                    ]
+                },
+                {
+                    "indicator_id": "invoice_billing_fraud-004",
+                    "phrase": "updated payment instructions",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "May signal payment diversion.",
+                    "enabled": true,
+                    "tags": [
+                        "invoice_billing_fraud"
+                    ]
+                },
+                {
+                    "indicator_id": "invoice_billing_fraud-005",
+                    "phrase": "our bank details have changed",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "A common business email compromise pattern.",
+                    "enabled": true,
+                    "tags": [
+                        "invoice_billing_fraud"
+                    ]
+                },
+                {
+                    "indicator_id": "invoice_billing_fraud-006",
+                    "phrase": "use the new account details",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Directs payment to potentially substituted bank details.",
+                    "enabled": true,
+                    "tags": [
+                        "invoice_billing_fraud"
+                    ]
+                },
+                {
+                    "indicator_id": "invoice_billing_fraud-007",
+                    "phrase": "payment remittance details",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Financial terminology; context matters.",
+                    "enabled": true,
+                    "tags": [
+                        "invoice_billing_fraud"
+                    ]
+                },
+                {
+                    "indicator_id": "invoice_billing_fraud-008",
+                    "phrase": "purchase order attached",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Common business attachment reference.",
+                    "enabled": true,
+                    "tags": [
+                        "invoice_billing_fraud"
+                    ]
+                },
+                {
+                    "indicator_id": "invoice_billing_fraud-009",
+                    "phrase": "statement of account",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Common billing terminology.",
+                    "enabled": true,
+                    "tags": [
+                        "invoice_billing_fraud"
+                    ]
+                },
+                {
+                    "indicator_id": "invoice_billing_fraud-010",
+                    "phrase": "billing information needs updating",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Requests billing-data changes.",
+                    "enabled": true,
+                    "tags": [
+                        "invoice_billing_fraud"
+                    ]
+                },
+                {
+                    "indicator_id": "invoice_billing_fraud-011",
+                    "phrase": "invoice discrepancy",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "May be used to prompt opening an attachment or link.",
+                    "enabled": true,
+                    "tags": [
+                        "invoice_billing_fraud"
+                    ]
+                },
+                {
+                    "indicator_id": "invoice_billing_fraud-012",
+                    "phrase": "release the pending payment",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Pressures the recipient to release funds.",
+                    "enabled": true,
+                    "tags": [
+                        "invoice_billing_fraud"
+                    ]
+                },
+                {
+                    "indicator_id": "invoice_billing_fraud-013",
+                    "phrase": "confirm the invoice amount",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Routine in some workflows.",
+                    "enabled": true,
+                    "tags": [
+                        "invoice_billing_fraud"
+                    ]
+                },
+                {
+                    "indicator_id": "invoice_billing_fraud-014",
+                    "phrase": "settle the outstanding amount",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Requests payment of an alleged balance.",
+                    "enabled": true,
+                    "tags": [
+                        "invoice_billing_fraud"
+                    ]
+                }
+            ],
+            "gift_card_and_cryptocurrency": [{
+                    "indicator_id": "gift_card_and_cryptocurrency-001",
+                    "phrase": "purchase gift cards",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Requests gift-card purchases, a common impersonation scam pattern.",
+                    "enabled": true,
+                    "tags": [
+                        "gift_card_and_cryptocurrency"
+                    ]
+                },
+                {
+                    "indicator_id": "gift_card_and_cryptocurrency-002",
+                    "phrase": "send the gift card codes",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Requests redeemable gift-card codes.",
+                    "enabled": true,
+                    "tags": [
+                        "gift_card_and_cryptocurrency"
+                    ]
+                },
+                {
+                    "indicator_id": "gift_card_and_cryptocurrency-003",
+                    "phrase": "scratch off the back",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "May request exposure of gift-card redemption codes.",
+                    "enabled": true,
+                    "tags": [
+                        "gift_card_and_cryptocurrency"
+                    ]
+                },
+                {
+                    "indicator_id": "gift_card_and_cryptocurrency-004",
+                    "phrase": "send me the card numbers",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Requests gift-card numbers.",
+                    "enabled": true,
+                    "tags": [
+                        "gift_card_and_cryptocurrency"
+                    ]
+                },
+                {
+                    "indicator_id": "gift_card_and_cryptocurrency-005",
+                    "phrase": "bitcoin payment required",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Requests cryptocurrency payment.",
+                    "enabled": true,
+                    "tags": [
+                        "gift_card_and_cryptocurrency"
+                    ]
+                },
+                {
+                    "indicator_id": "gift_card_and_cryptocurrency-006",
+                    "phrase": "pay using cryptocurrency",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Requests a difficult-to-reverse payment method.",
+                    "enabled": true,
+                    "tags": [
+                        "gift_card_and_cryptocurrency"
+                    ]
+                },
+                {
+                    "indicator_id": "gift_card_and_cryptocurrency-007",
+                    "phrase": "send bitcoin to",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Directs funds to a cryptocurrency address.",
+                    "enabled": true,
+                    "tags": [
+                        "gift_card_and_cryptocurrency"
+                    ]
+                },
+                {
+                    "indicator_id": "gift_card_and_cryptocurrency-008",
+                    "phrase": "crypto wallet address",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "References a wallet address; context is essential.",
+                    "enabled": true,
+                    "tags": [
+                        "gift_card_and_cryptocurrency"
+                    ]
+                },
+                {
+                    "indicator_id": "gift_card_and_cryptocurrency-009",
+                    "phrase": "payment in gift cards",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Requests payment using gift cards.",
+                    "enabled": true,
+                    "tags": [
+                        "gift_card_and_cryptocurrency"
+                    ]
+                },
+                {
+                    "indicator_id": "gift_card_and_cryptocurrency-010",
+                    "phrase": "buy cards and send photos",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Requests purchase and photographic disclosure of gift cards.",
+                    "enabled": true,
+                    "tags": [
+                        "gift_card_and_cryptocurrency"
+                    ]
+                },
+                {
+                    "indicator_id": "gift_card_and_cryptocurrency-011",
+                    "phrase": "redeem the voucher codes",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Requests voucher redemption codes.",
+                    "enabled": true,
+                    "tags": [
+                        "gift_card_and_cryptocurrency"
+                    ]
+                },
+                {
+                    "indicator_id": "gift_card_and_cryptocurrency-012",
+                    "phrase": "do not share this request",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Secrecy pressure can accompany gift-card scams.",
+                    "enabled": true,
+                    "tags": [
+                        "gift_card_and_cryptocurrency"
+                    ]
+                }
+            ],
+            "delivery_shipping_scams": [{
+                    "indicator_id": "delivery_shipping_scams-001",
+                    "phrase": "delivery failed",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Claims a failed delivery to prompt link interaction.",
+                    "enabled": true,
+                    "tags": [
+                        "delivery_shipping_scams"
+                    ]
+                },
+                {
+                    "indicator_id": "delivery_shipping_scams-002",
+                    "phrase": "package could not be delivered",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Uses a parcel-delivery problem as a lure.",
+                    "enabled": true,
+                    "tags": [
+                        "delivery_shipping_scams"
+                    ]
+                },
+                {
+                    "indicator_id": "delivery_shipping_scams-003",
+                    "phrase": "your parcel is on hold",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Claims a parcel is being held.",
+                    "enabled": true,
+                    "tags": [
+                        "delivery_shipping_scams"
+                    ]
+                },
+                {
+                    "indicator_id": "delivery_shipping_scams-004",
+                    "phrase": "customs fee required",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Requests a fee associated with a shipment.",
+                    "enabled": true,
+                    "tags": [
+                        "delivery_shipping_scams"
+                    ]
+                },
+                {
+                    "indicator_id": "delivery_shipping_scams-005",
+                    "phrase": "pay the delivery fee",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Requests payment to release a parcel.",
+                    "enabled": true,
+                    "tags": [
+                        "delivery_shipping_scams"
+                    ]
+                },
+                {
+                    "indicator_id": "delivery_shipping_scams-006",
+                    "phrase": "confirm your shipping address",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Requests address information.",
+                    "enabled": true,
+                    "tags": [
+                        "delivery_shipping_scams"
+                    ]
+                },
+                {
+                    "indicator_id": "delivery_shipping_scams-007",
+                    "phrase": "update delivery details",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Requests delivery-information changes.",
+                    "enabled": true,
+                    "tags": [
+                        "delivery_shipping_scams"
+                    ]
+                },
+                {
+                    "indicator_id": "delivery_shipping_scams-008",
+                    "phrase": "reschedule your delivery",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Common delivery wording; inspect the link.",
+                    "enabled": true,
+                    "tags": [
+                        "delivery_shipping_scams"
+                    ]
+                },
+                {
+                    "indicator_id": "delivery_shipping_scams-009",
+                    "phrase": "tracking number unavailable",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "May be used to prompt a click.",
+                    "enabled": true,
+                    "tags": [
+                        "delivery_shipping_scams"
+                    ]
+                },
+                {
+                    "indicator_id": "delivery_shipping_scams-010",
+                    "phrase": "shipment awaiting payment",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Claims payment is needed for shipment.",
+                    "enabled": true,
+                    "tags": [
+                        "delivery_shipping_scams"
+                    ]
+                },
+                {
+                    "indicator_id": "delivery_shipping_scams-011",
+                    "phrase": "parcel held at customs",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Uses customs detention as a lure.",
+                    "enabled": true,
+                    "tags": [
+                        "delivery_shipping_scams"
+                    ]
+                },
+                {
+                    "indicator_id": "delivery_shipping_scams-012",
+                    "phrase": "delivery address incomplete",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Requests address correction.",
+                    "enabled": true,
+                    "tags": [
+                        "delivery_shipping_scams"
+                    ]
+                },
+                {
+                    "indicator_id": "delivery_shipping_scams-013",
+                    "phrase": "track your package",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Common delivery wording; inspect destination.",
+                    "enabled": true,
+                    "tags": [
+                        "delivery_shipping_scams"
+                    ]
+                }
+            ],
+            "document_sharing_and_file_access": [{
+                    "indicator_id": "document_sharing_and_file_access-001",
+                    "phrase": "shared a document with you",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Common file-sharing notification; verify the actual sender.",
+                    "enabled": true,
+                    "tags": [
+                        "document_sharing_and_file_access"
+                    ]
+                },
+                {
+                    "indicator_id": "document_sharing_and_file_access-002",
+                    "phrase": "you have received a shared file",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "May imitate cloud-sharing notifications.",
+                    "enabled": true,
+                    "tags": [
+                        "document_sharing_and_file_access"
+                    ]
+                },
+                {
+                    "indicator_id": "document_sharing_and_file_access-003",
+                    "phrase": "view the document online",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Directs the recipient to an online document.",
+                    "enabled": true,
+                    "tags": [
+                        "document_sharing_and_file_access"
+                    ]
+                },
+                {
+                    "indicator_id": "document_sharing_and_file_access-004",
+                    "phrase": "access the shared folder",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Requests access to a shared folder.",
+                    "enabled": true,
+                    "tags": [
+                        "document_sharing_and_file_access"
+                    ]
+                },
+                {
+                    "indicator_id": "document_sharing_and_file_access-005",
+                    "phrase": "document is ready for review",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Generic review notification.",
+                    "enabled": true,
+                    "tags": [
+                        "document_sharing_and_file_access"
+                    ]
+                },
+                {
+                    "indicator_id": "document_sharing_and_file_access-006",
+                    "phrase": "secure document portal",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "May direct the recipient to a credential-harvesting portal.",
+                    "enabled": true,
+                    "tags": [
+                        "document_sharing_and_file_access"
+                    ]
+                },
+                {
+                    "indicator_id": "document_sharing_and_file_access-007",
+                    "phrase": "file sharing invitation",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Generic sharing invitation.",
+                    "enabled": true,
+                    "tags": [
+                        "document_sharing_and_file_access"
+                    ]
+                },
+                {
+                    "indicator_id": "document_sharing_and_file_access-008",
+                    "phrase": "your document access expires",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Uses access expiry to prompt action.",
+                    "enabled": true,
+                    "tags": [
+                        "document_sharing_and_file_access"
+                    ]
+                },
+                {
+                    "indicator_id": "document_sharing_and_file_access-009",
+                    "phrase": "download the secure file",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Encourages download of a purported secure file.",
+                    "enabled": true,
+                    "tags": [
+                        "document_sharing_and_file_access"
+                    ]
+                },
+                {
+                    "indicator_id": "document_sharing_and_file_access-010",
+                    "phrase": "view protected message",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "May imitate secure-message workflows.",
+                    "enabled": true,
+                    "tags": [
+                        "document_sharing_and_file_access"
+                    ]
+                },
+                {
+                    "indicator_id": "document_sharing_and_file_access-011",
+                    "phrase": "open encrypted attachment",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Encourages opening an encrypted attachment.",
+                    "enabled": true,
+                    "tags": [
+                        "document_sharing_and_file_access"
+                    ]
+                },
+                {
+                    "indicator_id": "document_sharing_and_file_access-012",
+                    "phrase": "document access requires verification",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Combines document access with verification.",
+                    "enabled": true,
+                    "tags": [
+                        "document_sharing_and_file_access"
+                    ]
+                },
+                {
+                    "indicator_id": "document_sharing_and_file_access-013",
+                    "phrase": "review and approve the document",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Common business workflow wording.",
+                    "enabled": true,
+                    "tags": [
+                        "document_sharing_and_file_access"
+                    ]
+                }
+            ],
+            "mfa_authentication_manipulation": [{
+                    "indicator_id": "mfa_authentication_manipulation-001",
+                    "phrase": "share your verification code",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Requests a one-time verification code.",
+                    "enabled": true,
+                    "tags": [
+                        "mfa_authentication_manipulation"
+                    ]
+                },
+                {
+                    "indicator_id": "mfa_authentication_manipulation-002",
+                    "phrase": "send me the otp",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Requests a one-time password.",
+                    "enabled": true,
+                    "tags": [
+                        "mfa_authentication_manipulation"
+                    ]
+                },
+                {
+                    "indicator_id": "mfa_authentication_manipulation-003",
+                    "phrase": "provide the authentication code",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Requests an authentication code.",
+                    "enabled": true,
+                    "tags": [
+                        "mfa_authentication_manipulation"
+                    ]
+                },
+                {
+                    "indicator_id": "mfa_authentication_manipulation-004",
+                    "phrase": "approve the sign in",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "May manipulate the recipient into approving an attacker-initiated sign-in.",
+                    "enabled": true,
+                    "tags": [
+                        "mfa_authentication_manipulation"
+                    ]
+                },
+                {
+                    "indicator_id": "mfa_authentication_manipulation-005",
+                    "phrase": "approve the login request",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Requests approval of a login attempt.",
+                    "enabled": true,
+                    "tags": [
+                        "mfa_authentication_manipulation"
+                    ]
+                },
+                {
+                    "indicator_id": "mfa_authentication_manipulation-006",
+                    "phrase": "enter the code we sent you",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Requests a one-time code; context and destination matter.",
+                    "enabled": true,
+                    "tags": [
+                        "mfa_authentication_manipulation"
+                    ]
+                },
+                {
+                    "indicator_id": "mfa_authentication_manipulation-007",
+                    "phrase": "your one time passcode",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "References a one-time passcode.",
+                    "enabled": true,
+                    "tags": [
+                        "mfa_authentication_manipulation"
+                    ]
+                },
+                {
+                    "indicator_id": "mfa_authentication_manipulation-008",
+                    "phrase": "mfa verification required",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Claims multi-factor verification is required.",
+                    "enabled": true,
+                    "tags": [
+                        "mfa_authentication_manipulation"
+                    ]
+                },
+                {
+                    "indicator_id": "mfa_authentication_manipulation-009",
+                    "phrase": "disable multi factor authentication",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Requests weakening of account authentication.",
+                    "enabled": true,
+                    "tags": [
+                        "mfa_authentication_manipulation"
+                    ]
+                },
+                {
+                    "indicator_id": "mfa_authentication_manipulation-010",
+                    "phrase": "turn off two factor authentication",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Requests disabling an account security control.",
+                    "enabled": true,
+                    "tags": [
+                        "mfa_authentication_manipulation"
+                    ]
+                },
+                {
+                    "indicator_id": "mfa_authentication_manipulation-011",
+                    "phrase": "scan this qr code to sign in",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "May be used in device or session enrollment abuse.",
+                    "enabled": true,
+                    "tags": [
+                        "mfa_authentication_manipulation"
+                    ]
+                },
+                {
+                    "indicator_id": "mfa_authentication_manipulation-012",
+                    "phrase": "confirm the push notification",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "May induce approval of an unexpected authentication prompt.",
+                    "enabled": true,
+                    "tags": [
+                        "mfa_authentication_manipulation"
+                    ]
+                },
+                {
+                    "indicator_id": "mfa_authentication_manipulation-013",
+                    "phrase": "authentication request pending",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Claims an authentication request is awaiting action.",
+                    "enabled": true,
+                    "tags": [
+                        "mfa_authentication_manipulation"
+                    ]
+                }
+            ],
+            "confidentiality_secrecy_pressure": [{
+                    "indicator_id": "confidentiality_secrecy_pressure-001",
+                    "phrase": "keep this confidential",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Uses secrecy to discourage verification.",
+                    "enabled": true,
+                    "tags": [
+                        "confidentiality_secrecy_pressure"
+                    ]
+                },
+                {
+                    "indicator_id": "confidentiality_secrecy_pressure-002",
+                    "phrase": "do not tell anyone",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Discourages the recipient from consulting colleagues.",
+                    "enabled": true,
+                    "tags": [
+                        "confidentiality_secrecy_pressure"
+                    ]
+                },
+                {
+                    "indicator_id": "confidentiality_secrecy_pressure-003",
+                    "phrase": "this is strictly confidential",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Confidentiality language; context matters.",
+                    "enabled": true,
+                    "tags": [
+                        "confidentiality_secrecy_pressure"
+                    ]
+                },
+                {
+                    "indicator_id": "confidentiality_secrecy_pressure-004",
+                    "phrase": "do not discuss this with anyone",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Attempts to isolate the recipient.",
+                    "enabled": true,
+                    "tags": [
+                        "confidentiality_secrecy_pressure"
+                    ]
+                },
+                {
+                    "indicator_id": "confidentiality_secrecy_pressure-005",
+                    "phrase": "handle this discreetly",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "May be used to discourage normal controls.",
+                    "enabled": true,
+                    "tags": [
+                        "confidentiality_secrecy_pressure"
+                    ]
+                },
+                {
+                    "indicator_id": "confidentiality_secrecy_pressure-006",
+                    "phrase": "keep this between us",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Uses personal secrecy pressure.",
+                    "enabled": true,
+                    "tags": [
+                        "confidentiality_secrecy_pressure"
+                    ]
+                },
+                {
+                    "indicator_id": "confidentiality_secrecy_pressure-007",
+                    "phrase": "do not call me",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "May prevent out-of-band verification.",
+                    "enabled": true,
+                    "tags": [
+                        "confidentiality_secrecy_pressure"
+                    ]
+                },
+                {
+                    "indicator_id": "confidentiality_secrecy_pressure-008",
+                    "phrase": "reply only to this email",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "May discourage verification through another channel.",
+                    "enabled": true,
+                    "tags": [
+                        "confidentiality_secrecy_pressure"
+                    ]
+                },
+                {
+                    "indicator_id": "confidentiality_secrecy_pressure-010",
+                    "phrase": "i cannot take a call",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "May be used to avoid voice verification.",
+                    "enabled": true,
+                    "tags": [
+                        "confidentiality_secrecy_pressure"
+                    ]
+                },
+                {
+                    "indicator_id": "confidentiality_secrecy_pressure-011",
+                    "phrase": "this request is time sensitive and confidential",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Combines urgency with secrecy.",
+                    "enabled": true,
+                    "tags": [
+                        "confidentiality_secrecy_pressure"
+                    ]
+                }
+            ],
+            "personal_sensitive_data_requests": [{
+                    "indicator_id": "personal_sensitive_data_requests-001",
+                    "phrase": "send a copy of your id",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Requests an identity document.",
+                    "enabled": true,
+                    "tags": [
+                        "personal_sensitive_data_requests"
+                    ]
+                },
+                {
+                    "indicator_id": "personal_sensitive_data_requests-002",
+                    "phrase": "provide your national id number",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Requests a sensitive government identifier.",
+                    "enabled": true,
+                    "tags": [
+                        "personal_sensitive_data_requests"
+                    ]
+                },
+                {
+                    "indicator_id": "personal_sensitive_data_requests-003",
+                    "phrase": "confirm your date of birth",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Requests personal identifying information.",
+                    "enabled": true,
+                    "tags": [
+                        "personal_sensitive_data_requests"
+                    ]
+                },
+                {
+                    "indicator_id": "personal_sensitive_data_requests-004",
+                    "phrase": "send your passport details",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Requests passport information.",
+                    "enabled": true,
+                    "tags": [
+                        "personal_sensitive_data_requests"
+                    ]
+                },
+                {
+                    "indicator_id": "personal_sensitive_data_requests-005",
+                    "phrase": "upload proof of address",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Requests a sensitive supporting document.",
+                    "enabled": true,
+                    "tags": [
+                        "personal_sensitive_data_requests"
+                    ]
+                },
+                {
+                    "indicator_id": "personal_sensitive_data_requests-006",
+                    "phrase": "provide your personal information",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Broad request for personal data.",
+                    "enabled": true,
+                    "tags": [
+                        "personal_sensitive_data_requests"
+                    ]
+                },
+                {
+                    "indicator_id": "personal_sensitive_data_requests-007",
+                    "phrase": "confirm your phone number",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Requests contact information.",
+                    "enabled": true,
+                    "tags": [
+                        "personal_sensitive_data_requests"
+                    ]
+                },
+                {
+                    "indicator_id": "personal_sensitive_data_requests-008",
+                    "phrase": "send employee personal data",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Requests sensitive employee information.",
+                    "enabled": true,
+                    "tags": [
+                        "personal_sensitive_data_requests"
+                    ]
+                },
+                {
+                    "indicator_id": "personal_sensitive_data_requests-009",
+                    "phrase": "share customer records",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Requests potentially confidential customer data.",
+                    "enabled": true,
+                    "tags": [
+                        "personal_sensitive_data_requests"
+                    ]
+                },
+                {
+                    "indicator_id": "personal_sensitive_data_requests-010",
+                    "phrase": "provide your bank statement",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Requests sensitive financial records.",
+                    "enabled": true,
+                    "tags": [
+                        "personal_sensitive_data_requests"
+                    ]
+                },
+                {
+                    "indicator_id": "personal_sensitive_data_requests-011",
+                    "phrase": "upload your identity document",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Requests an identity document upload.",
+                    "enabled": true,
+                    "tags": [
+                        "personal_sensitive_data_requests"
+                    ]
+                },
+                {
+                    "indicator_id": "personal_sensitive_data_requests-012",
+                    "phrase": "verify your social security number",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Requests a sensitive government identifier.",
+                    "enabled": true,
+                    "tags": [
+                        "personal_sensitive_data_requests"
+                    ]
+                }
+            ],
+            "rewards_prizes_lottery": [{
+                    "indicator_id": "rewards_prizes_lottery-001",
+                    "phrase": "you are a winner",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Claims the recipient has won a prize.",
+                    "enabled": true,
+                    "tags": [
+                        "rewards_prizes_lottery"
+                    ]
+                },
+                {
+                    "indicator_id": "rewards_prizes_lottery-002",
+                    "phrase": "claim your prize",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Prompts the recipient to claim a purported reward.",
+                    "enabled": true,
+                    "tags": [
+                        "rewards_prizes_lottery"
+                    ]
+                },
+                {
+                    "indicator_id": "rewards_prizes_lottery-003",
+                    "phrase": "you have been selected",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Uses selection language; context is essential.",
+                    "enabled": true,
+                    "tags": [
+                        "rewards_prizes_lottery"
+                    ]
+                },
+                {
+                    "indicator_id": "rewards_prizes_lottery-004",
+                    "phrase": "congratulations you won",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Claims a prize or reward.",
+                    "enabled": true,
+                    "tags": [
+                        "rewards_prizes_lottery"
+                    ]
+                },
+                {
+                    "indicator_id": "rewards_prizes_lottery-005",
+                    "phrase": "claim your reward",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Prompts a reward claim.",
+                    "enabled": true,
+                    "tags": [
+                        "rewards_prizes_lottery"
+                    ]
+                },
+                {
+                    "indicator_id": "rewards_prizes_lottery-006",
+                    "phrase": "unclaimed prize",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Uses an allegedly unclaimed prize as a lure.",
+                    "enabled": true,
+                    "tags": [
+                        "rewards_prizes_lottery"
+                    ]
+                },
+                {
+                    "indicator_id": "rewards_prizes_lottery-007",
+                    "phrase": "lottery winnings",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "References lottery proceeds.",
+                    "enabled": true,
+                    "tags": [
+                        "rewards_prizes_lottery"
+                    ]
+                },
+                {
+                    "indicator_id": "rewards_prizes_lottery-008",
+                    "phrase": "processing fee to receive your prize",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Requests an advance fee for a purported reward.",
+                    "enabled": true,
+                    "tags": [
+                        "rewards_prizes_lottery"
+                    ]
+                },
+                {
+                    "indicator_id": "rewards_prizes_lottery-009",
+                    "phrase": "pay a small fee to claim",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Uses an advance-fee claim.",
+                    "enabled": true,
+                    "tags": [
+                        "rewards_prizes_lottery"
+                    ]
+                },
+                {
+                    "indicator_id": "rewards_prizes_lottery-010",
+                    "phrase": "exclusive reward waiting",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Generic reward lure.",
+                    "enabled": true,
+                    "tags": [
+                        "rewards_prizes_lottery"
+                    ]
+                },
+                {
+                    "indicator_id": "rewards_prizes_lottery-011",
+                    "phrase": "gift voucher waiting for you",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "May be used as a reward lure.",
+                    "enabled": true,
+                    "tags": [
+                        "rewards_prizes_lottery"
+                    ]
+                }
+            ],
+            "subscription_service_renewal": [{
+                    "indicator_id": "subscription_service_renewal-001",
+                    "phrase": "subscription has expired",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Claims a subscription has expired.",
+                    "enabled": true,
+                    "tags": [
+                        "subscription_service_renewal"
+                    ]
+                },
+                {
+                    "indicator_id": "subscription_service_renewal-002",
+                    "phrase": "renew your subscription",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Routine renewal wording; inspect the sender and link.",
+                    "enabled": true,
+                    "tags": [
+                        "subscription_service_renewal"
+                    ]
+                },
+                {
+                    "indicator_id": "subscription_service_renewal-003",
+                    "phrase": "payment method declined",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "May imitate a service billing alert.",
+                    "enabled": true,
+                    "tags": [
+                        "subscription_service_renewal"
+                    ]
+                },
+                {
+                    "indicator_id": "subscription_service_renewal-004",
+                    "phrase": "update your billing information",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Requests billing information.",
+                    "enabled": true,
+                    "tags": [
+                        "subscription_service_renewal"
+                    ]
+                },
+                {
+                    "indicator_id": "subscription_service_renewal-005",
+                    "phrase": "your service will be cancelled",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Threatens cancellation to prompt action.",
+                    "enabled": true,
+                    "tags": [
+                        "subscription_service_renewal"
+                    ]
+                },
+                {
+                    "indicator_id": "subscription_service_renewal-006",
+                    "phrase": "membership renewal required",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Routine membership wording.",
+                    "enabled": true,
+                    "tags": [
+                        "subscription_service_renewal"
+                    ]
+                },
+                {
+                    "indicator_id": "subscription_service_renewal-007",
+                    "phrase": "subscription payment failed",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Claims a payment failure.",
+                    "enabled": true,
+                    "tags": [
+                        "subscription_service_renewal"
+                    ]
+                },
+                {
+                    "indicator_id": "subscription_service_renewal-008",
+                    "phrase": "avoid account cancellation",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Uses cancellation pressure.",
+                    "enabled": true,
+                    "tags": [
+                        "subscription_service_renewal"
+                    ]
+                },
+                {
+                    "indicator_id": "subscription_service_renewal-009",
+                    "phrase": "confirm your renewal",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Generic renewal request.",
+                    "enabled": true,
+                    "tags": [
+                        "subscription_service_renewal"
+                    ]
+                },
+                {
+                    "indicator_id": "subscription_service_renewal-010",
+                    "phrase": "reactivate your subscription",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Prompts reactivation through a link.",
+                    "enabled": true,
+                    "tags": [
+                        "subscription_service_renewal"
+                    ]
+                },
+                {
+                    "indicator_id": "subscription_service_renewal-011",
+                    "phrase": "your storage plan is full",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "May imitate cloud-storage capacity alerts.",
+                    "enabled": true,
+                    "tags": [
+                        "subscription_service_renewal"
+                    ]
+                },
+                {
+                    "indicator_id": "subscription_service_renewal-012",
+                    "phrase": "increase your mailbox storage",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "May imitate mailbox quota notices.",
+                    "enabled": true,
+                    "tags": [
+                        "subscription_service_renewal"
+                    ]
+                }
+            ],
+            "technical_support_remote_access": [{
+                    "indicator_id": "technical_support_remote_access-001",
+                    "phrase": "call our technical support",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Requests a support call; verify the number independently.",
+                    "enabled": true,
+                    "tags": [
+                        "technical_support_remote_access"
+                    ]
+                },
+                {
+                    "indicator_id": "technical_support_remote_access-002",
+                    "phrase": "install remote support software",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Requests software that may enable remote control.",
+                    "enabled": true,
+                    "tags": [
+                        "technical_support_remote_access"
+                    ]
+                },
+                {
+                    "indicator_id": "technical_support_remote_access-003",
+                    "phrase": "allow remote access",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Requests remote access to a device.",
+                    "enabled": true,
+                    "tags": [
+                        "technical_support_remote_access"
+                    ]
+                },
+                {
+                    "indicator_id": "technical_support_remote_access-004",
+                    "phrase": "share your screen with support",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Requests screen sharing.",
+                    "enabled": true,
+                    "tags": [
+                        "technical_support_remote_access"
+                    ]
+                },
+                {
+                    "indicator_id": "technical_support_remote_access-005",
+                    "phrase": "download this support tool",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Requests installation of a tool.",
+                    "enabled": true,
+                    "tags": [
+                        "technical_support_remote_access"
+                    ]
+                },
+                {
+                    "indicator_id": "technical_support_remote_access-006",
+                    "phrase": "your computer is infected",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Uses a malware claim to provoke action.",
+                    "enabled": true,
+                    "tags": [
+                        "technical_support_remote_access"
+                    ]
+                },
+                {
+                    "indicator_id": "technical_support_remote_access-007",
+                    "phrase": "virus detected on your device",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Uses a malware warning as a lure.",
+                    "enabled": true,
+                    "tags": [
+                        "technical_support_remote_access"
+                    ]
+                },
+                {
+                    "indicator_id": "technical_support_remote_access-008",
+                    "phrase": "contact the support number below",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "May direct the recipient to an attacker-controlled number.",
+                    "enabled": true,
+                    "tags": [
+                        "technical_support_remote_access"
+                    ]
+                },
+                {
+                    "indicator_id": "technical_support_remote_access-009",
+                    "phrase": "do not shut down your computer",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "May accompany fraudulent technical-support instructions.",
+                    "enabled": true,
+                    "tags": [
+                        "technical_support_remote_access"
+                    ]
+                },
+                {
+                    "indicator_id": "technical_support_remote_access-010",
+                    "phrase": "technical issue detected",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Generic technical warning.",
+                    "enabled": true,
+                    "tags": [
+                        "technical_support_remote_access"
+                    ]
+                },
+                {
+                    "indicator_id": "technical_support_remote_access-011",
+                    "phrase": "security scan required",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "May prompt installation or credential disclosure.",
+                    "enabled": true,
+                    "tags": [
+                        "technical_support_remote_access"
+                    ]
+                },
+                {
+                    "indicator_id": "technical_support_remote_access-012",
+                    "phrase": "grant administrator access",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Requests elevated privileges.",
+                    "enabled": true,
+                    "tags": [
+                        "technical_support_remote_access"
+                    ]
+                }
+            ],
+            "business_email_compromise": [{
+                    "indicator_id": "business_email_compromise-001",
+                    "phrase": "i need you to process a payment",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "May be an unusual executive-style payment request.",
+                    "enabled": true,
+                    "tags": [
+                        "business_email_compromise"
+                    ]
+                },
+                {
+                    "indicator_id": "business_email_compromise-002",
+                    "phrase": "please make this payment today",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Combines a payment request with urgency.",
+                    "enabled": true,
+                    "tags": [
+                        "business_email_compromise"
+                    ]
+                },
+                {
+                    "indicator_id": "business_email_compromise-003",
+                    "phrase": "are you available to handle a wire transfer",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Requests assistance with a wire transfer.",
+                    "enabled": true,
+                    "tags": [
+                        "business_email_compromise"
+                    ]
+                },
+                {
+                    "indicator_id": "business_email_compromise-004",
+                    "phrase": "send the funds to the account below",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Directs funds to supplied bank details.",
+                    "enabled": true,
+                    "tags": [
+                        "business_email_compromise"
+                    ]
+                },
+                {
+                    "indicator_id": "business_email_compromise-005",
+                    "phrase": "use the updated bank account",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "May redirect a legitimate payment.",
+                    "enabled": true,
+                    "tags": [
+                        "business_email_compromise"
+                    ]
+                },
+                {
+                    "indicator_id": "business_email_compromise-006",
+                    "phrase": "change the beneficiary details",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Requests a beneficiary change.",
+                    "enabled": true,
+                    "tags": [
+                        "business_email_compromise"
+                    ]
+                },
+                {
+                    "indicator_id": "business_email_compromise-007",
+                    "phrase": "purchase on my behalf",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "May be used in executive impersonation scams.",
+                    "enabled": true,
+                    "tags": [
+                        "business_email_compromise"
+                    ]
+                },
+                {
+                    "indicator_id": "business_email_compromise-008",
+                    "phrase": "i need a favor",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "Generic pretext; only useful with other signals.",
+                    "enabled": true,
+                    "tags": [
+                        "business_email_compromise"
+                    ]
+                },
+                {
+                    "indicator_id": "business_email_compromise-009",
+                    "phrase": "keep this transaction confidential",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Uses secrecy around a financial transaction.",
+                    "enabled": true,
+                    "tags": [
+                        "business_email_compromise"
+                    ]
+                },
+                {
+                    "indicator_id": "business_email_compromise-010",
+                    "phrase": "do this before close of business",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Uses deadline pressure for a business action.",
+                    "enabled": true,
+                    "tags": [
+                        "business_email_compromise"
+                    ]
+                },
+                {
+                    "indicator_id": "business_email_compromise-011",
+                    "phrase": "send me the payment confirmation",
+                    "source_id": "project_curated",
+                    "signal_strength": "low",
+                    "description": "May be routine; assess surrounding instructions.",
+                    "enabled": true,
+                    "tags": [
+                        "business_email_compromise"
+                    ]
+                },
+                {
+                    "indicator_id": "business_email_compromise-012",
+                    "phrase": "bypass the usual approval process",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Requests bypassing normal financial controls.",
+                    "enabled": true,
+                    "tags": [
+                        "business_email_compromise"
+                    ]
+                },
+                {
+                    "indicator_id": "business_email_compromise-013",
+                    "phrase": "ignore the previous bank details",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Attempts to replace payment instructions.",
+                    "enabled": true,
+                    "tags": [
+                        "business_email_compromise"
+                    ]
+                },
+                {
+                    "indicator_id": "business_email_compromise-014",
+                    "phrase": "this is a new vendor account",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "May introduce fraudulent vendor payment details.",
+                    "enabled": true,
+                    "tags": [
+                        "business_email_compromise"
+                    ]
+                }
+            ],
+            "threats_penalties_and_suspension": [{
+                    "indicator_id": "threats_penalties_and_suspension-001",
+                    "phrase": "your account will be permanently deleted",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Threatens permanent account loss.",
+                    "enabled": true,
+                    "tags": [
+                        "threats_penalties_and_suspension"
+                    ]
+                },
+                {
+                    "indicator_id": "threats_penalties_and_suspension-002",
+                    "phrase": "legal action will be taken",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Uses legal threats to pressure action.",
+                    "enabled": true,
+                    "tags": [
+                        "threats_penalties_and_suspension"
+                    ]
+                },
+                {
+                    "indicator_id": "threats_penalties_and_suspension-003",
+                    "phrase": "failure to comply",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Frames non-compliance as consequential.",
+                    "enabled": true,
+                    "tags": [
+                        "threats_penalties_and_suspension"
+                    ]
+                },
+                {
+                    "indicator_id": "threats_penalties_and_suspension-004",
+                    "phrase": "your access will be revoked",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Threatens loss of access.",
+                    "enabled": true,
+                    "tags": [
+                        "threats_penalties_and_suspension"
+                    ]
+                },
+                {
+                    "indicator_id": "threats_penalties_and_suspension-005",
+                    "phrase": "your account will be terminated",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Threatens account termination.",
+                    "enabled": true,
+                    "tags": [
+                        "threats_penalties_and_suspension"
+                    ]
+                },
+                {
+                    "indicator_id": "threats_penalties_and_suspension-006",
+                    "phrase": "penalty will be applied",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Threatens a penalty.",
+                    "enabled": true,
+                    "tags": [
+                        "threats_penalties_and_suspension"
+                    ]
+                },
+                {
+                    "indicator_id": "threats_penalties_and_suspension-007",
+                    "phrase": "you may face legal consequences",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Uses legal consequences as pressure.",
+                    "enabled": true,
+                    "tags": [
+                        "threats_penalties_and_suspension"
+                    ]
+                },
+                {
+                    "indicator_id": "threats_penalties_and_suspension-008",
+                    "phrase": "your service will be disconnected",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Threatens service disconnection.",
+                    "enabled": true,
+                    "tags": [
+                        "threats_penalties_and_suspension"
+                    ]
+                },
+                {
+                    "indicator_id": "threats_penalties_and_suspension-009",
+                    "phrase": "immediate suspension notice",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Claims imminent suspension.",
+                    "enabled": true,
+                    "tags": [
+                        "threats_penalties_and_suspension"
+                    ]
+                },
+                {
+                    "indicator_id": "threats_penalties_and_suspension-010",
+                    "phrase": "your account is under investigation",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Claims an investigation to provoke a response.",
+                    "enabled": true,
+                    "tags": [
+                        "threats_penalties_and_suspension"
+                    ]
+                },
+                {
+                    "indicator_id": "threats_penalties_and_suspension-011",
+                    "phrase": "respond to avoid termination",
+                    "source_id": "project_curated",
+                    "signal_strength": "medium",
+                    "description": "Combines a threat with a requested response.",
+                    "enabled": true,
+                    "tags": [
+                        "threats_penalties_and_suspension"
+                    ]
+                },
+                {
+                    "indicator_id": "threats_penalties_and_suspension-012",
+                    "phrase": "failure to verify will result in suspension",
+                    "source_id": "project_curated",
+                    "signal_strength": "high",
+                    "description": "Combines verification with a suspension threat.",
+                    "enabled": true,
+                    "tags": [
+                        "threats_penalties_and_suspension"
+                    ]
+                }
+            ]
+        }
+    }
