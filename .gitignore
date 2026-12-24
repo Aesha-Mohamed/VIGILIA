@@ -32,3 +32,14 @@ output/*
 # OS files
 .DS_Store
 Thumbs.db
+
+
+@"
+
+# Local threat intelligence databases
+*.db
+*.sqlite3
+
+# Local backups
+backups/
+"@ | Add-Content .gitignore

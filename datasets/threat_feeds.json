@@ -1,0 +1,70 @@
+{
+    "schema_version": 1,
+    "feeds": [{
+            "id": "openphish",
+            "name": "OpenPhish Community Feed",
+            "enabled": true,
+            "type": "url",
+            "format": "text",
+            "url": "https://raw.githubusercontent.com/openphish/public_feed/refs/heads/main/feed.txt",
+            "update_interval_minutes": 720
+        },
+        {
+            "id": "phishstats",
+            "name": "PhishStats",
+            "enabled": false,
+            "type": "mixed",
+            "format": "json_api",
+            "url": "https://api.phishstats.info/api/phishing",
+            "update_interval_minutes": 360
+        },
+        {
+            "id": "phishing_db_urls",
+            "name": "Phishing.Database Active URLs",
+            "enabled": true,
+            "type": "url",
+            "format": "text",
+            "url": "https://phish.co.za/latest/phishing-links-ACTIVE.txt",
+            "update_interval_minutes": 360
+        },
+        {
+            "id": "phishing_db_domains",
+            "name": "Phishing.Database Active Domains",
+            "enabled": true,
+            "type": "domain",
+            "format": "text",
+            "url": "https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/refs/heads/master/phishing-domains-ACTIVE/phishing-domains-ACTIVE1.txt",
+            "additional_urls": [
+                "https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/refs/heads/master/phishing-domains-ACTIVE/phishing-domains-ACTIVE2.txt"
+            ],
+            "update_interval_minutes": 360
+        },
+        {
+            "id": "phishing_db_ips",
+            "name": "Phishing.Database Active IPs",
+            "enabled": true,
+            "type": "ip",
+            "format": "text",
+            "url": "https://phish.co.za/latest/phishing-IPs-ACTIVE.txt",
+            "update_interval_minutes": 360
+        },
+        {
+            "id": "feodo_tracker",
+            "name": "Feodo Tracker Recommended IP Blocklist",
+            "enabled": true,
+            "type": "ip",
+            "format": "text",
+            "url": "https://feodotracker.abuse.ch/downloads/ipblocklist_recommended.txt",
+            "update_interval_minutes": 15
+        },
+        {
+            "id": "dphish_taxii",
+            "name": "dPhish TAXII Feed",
+            "enabled": true,
+            "type": "stix",
+            "format": "taxii_21",
+            "url": "https://tip.dphish.live/taxii2/root/collections/68f57461-5c20-451d-ab32-6357d1fbef0b/objects/",
+            "update_interval_minutes": 60
+        }
+    ]
+}
