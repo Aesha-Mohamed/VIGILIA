@@ -1,4 +1,3 @@
-
 # Python cache
 __pycache__/
 *.py[cod]
@@ -33,13 +32,22 @@ output/*
 .DS_Store
 Thumbs.db
 
-
-@"
-
 # Local threat intelligence databases
 *.db
 *.sqlite3
 
 # Local backups
 backups/
-"@ | Add-Content .gitignore
+
+# Local Splunk certificates and private keys
+certs/
+*.crt
+*.pem
+*.key
+
+# Local datasets that should not be committed
+datasets/blocklist-domains-phishing-lite.txt
+datasets/meajor_cleaned_preprocessed.csv
+
+# Local screenshots
+screenshots/

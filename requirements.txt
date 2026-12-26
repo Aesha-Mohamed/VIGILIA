@@ -17,3 +17,5 @@ beautifulsoup4
 
 # Natural language processing
 nltk
+
+python-dotenv
