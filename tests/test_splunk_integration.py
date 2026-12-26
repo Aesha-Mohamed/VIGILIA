@@ -383,6 +383,7 @@ def test_forward_analysis_rejects_invalid_result():
 
     assert result["status"] == "failed"
     assert "Could not create SIEM event" in result["message"]
+    assert result["status_code"] is None
 
 
 def test_format_hec_payload_uses_event_timestamp(
@@ -431,3 +432,55 @@ def test_send_to_splunk_handles_unexpected_response_format(
         "Splunk returned an unexpected response format."
     )
     assert result["status_code"] == 200
+
+
+def test_forward_analysis_to_splunk_passes_explicit_mitre_mappings(
+    sample_analysis,
+):
+    """Forwarding must preserve the MITRE mappings supplied by orchestration."""
+
+    mappings = [
+        {
+            "technique_id": "T1566.002",
+            "technique_name": "Spearphishing Link",
+        }
+    ]
+
+    with patch(
+        "src.splunk_integration.send_to_splunk"
+    ) as mock_send:
+        mock_send.return_value = {
+            "status": "success",
+            "message": "Event accepted by Splunk HEC.",
+        }
+
+        result = forward_analysis_to_splunk(
+            sample_analysis,
+            email_metadata={"sender": "test@example.test"},
+            mitre_mappings=mappings,
+        )
+
+    assert result["status"] == "success"
+
+    forwarded_event = mock_send.call_args.args[0]
+    assert forwarded_event["mitre_attack"] == mappings
+
+def test_forward_analysis_to_splunk_automatically_maps_mitre(
+    sample_analysis,
+):
+    """Forwarding without supplied mappings must use the automatic mapper."""
+
+    with patch(
+        "src.splunk_integration.send_to_splunk"
+    ) as mock_send:
+        mock_send.return_value = {
+            "status": "success",
+            "message": "Event accepted by Splunk HEC.",
+        }
+
+        result = forward_analysis_to_splunk(sample_analysis)
+
+    assert result["status"] == "success"
+
+    forwarded_event = mock_send.call_args.args[0]
+    assert isinstance(forwarded_event["mitre_attack"], list)

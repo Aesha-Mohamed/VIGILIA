@@ -307,17 +307,22 @@ def send_to_splunk(
 def forward_analysis_to_splunk(
     analysis_result: dict,
     email_metadata: Optional[dict] = None,
+    mitre_mappings: Optional[list] = None,
 ) -> dict:
     """
-    Convenience function to normalize and forward an analysis result.
+    Create and forward a normalized analysis event to Splunk.
 
-    The original analysis result is not modified.
+    Accepts MITRE mappings from the orchestration layer so the
+    same mappings can be included in both the case report and SIEM event.
     """
+
     try:
         event = create_siem_event(
             analysis_result=analysis_result,
             email_metadata=email_metadata,
+            mitre_mappings=mitre_mappings,
         )
+
     except (ValueError, TypeError) as exc:
         return {
             "status": "failed",
