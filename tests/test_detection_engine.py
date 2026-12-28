@@ -818,3 +818,335 @@ def test_threat_intel_keeps_distinct_malicious_indicators():
     assert len(findings) == 2
     assert all(finding["rule_id"] == "TI-001" for finding in findings)
     assert sum(finding["points"] for finding in findings) == 100
+
+
+
+
+
+
+
+def _configure_ml_isolation_pipeline(monkeypatch):
+    """Set up deterministic rule-based evidence for ML isolation tests."""
+
+    import src.detection_engine as engine
+
+    parsed_email = {
+        "headers": {},
+        "authentication": {},
+        "body": {
+            "plain_text": "",
+            "html": "",
+        },
+        "urls": ["https://suspicious.example/login"],
+    }
+
+    monkeypatch.setattr(
+        engine,
+        "analyze_header_signals",
+        lambda email, trusted_authserv_id=None: {
+            "authentication": {},
+            "reply_to": {"status": "mismatch"},
+            "alignment": {},
+        },
+    )
+
+    monkeypatch.setattr(
+        engine,
+        "analyze_url_signals",
+        lambda urls: [
+            {
+                "url": urls[0],
+                "features": {"has_ip_address": True},
+                "patterns": {},
+                "lookalike": {},
+            }
+        ],
+    )
+
+    monkeypatch.setattr(
+        engine,
+        "enrich_url_threat_intel",
+        lambda results: [
+            {
+                "url": results[0]["url"],
+                "threat_intelligence": {
+                    "status": "matched",
+                    "matches": [{"indicator": "suspicious.example"}],
+                    "checked_indicators": [],
+                },
+            }
+        ],
+    )
+
+    monkeypatch.setattr(
+        engine,
+        "analyze_content_signals",
+        lambda email: {
+            "text": {"urgency": {"detected": True}},
+            "html": {},
+        },
+    )
+
+    return engine, parsed_email
+
+
+def test_ml_is_disabled_by_default(monkeypatch):
+    """Verify that ML is not executed unless explicitly requested."""
+
+    engine, parsed_email = _configure_ml_isolation_pipeline(monkeypatch)
+
+    def unexpected_ml_call(url_signals):
+        pytest.fail("ML must not run when include_ml is False.")
+
+    monkeypatch.setattr(
+        engine,
+        "_assess_urls_with_ml",
+        unexpected_ml_call,
+    )
+
+    result = engine.analyze_parsed_email(parsed_email)
+
+    assert result["ml_assessment"]["status"] == "disabled"
+    assert result["ml_assessment"]["score_impact"] == 0
+    assert result["risk_assessment"]["risk_score"] == 90
+
+
+def test_ml_results_are_separate_from_rule_findings(monkeypatch):
+    """Verify that ML predictions are informational and separate."""
+
+    import models.inference as inference
+
+    engine, parsed_email = _configure_ml_isolation_pipeline(monkeypatch)
+
+    monkeypatch.setattr(
+        inference,
+        "predict_url",
+        lambda url: {
+            "prediction": 1,
+            "label": "phishing",
+            "phishing_probability": 0.75,
+            "legitimate_probability": 0.25,
+            "model": "random_forest",
+        },
+    )
+
+    result = engine.analyze_parsed_email(
+        parsed_email,
+        include_ml=True,
+    )
+
+    ml_assessment = result["ml_assessment"]
+
+    assert ml_assessment["status"] == "completed"
+    assert ml_assessment["purpose"] == "informational_only"
+    assert ml_assessment["score_impact"] == 0
+    assert len(ml_assessment["results"]) == 1
+    assert ml_assessment["results"][0]["phishing_probability"] == 0.75
+
+    # ML must not add findings to the rule-based assessment.
+    assert [
+        finding["rule_id"]
+        for finding in result["risk_assessment"]["findings"]
+    ] == ["HDR-004", "URL-001", "TI-001", "CNT-001"]
+
+
+def test_ml_enabled_and_disabled_produce_identical_risk_assessments(
+    monkeypatch,
+):
+    """Verify that enabling ML cannot change rule-based risk scoring."""
+
+    import models.inference as inference
+
+    engine, parsed_email = _configure_ml_isolation_pipeline(monkeypatch)
+
+    monkeypatch.setattr(
+        inference,
+        "predict_url",
+        lambda url: {
+            "prediction": 1,
+            "label": "phishing",
+            "phishing_probability": 0.99,
+            "legitimate_probability": 0.01,
+            "model": "random_forest",
+        },
+    )
+
+    result_without_ml = engine.analyze_parsed_email(parsed_email)
+
+    result_with_ml = engine.analyze_parsed_email(
+        parsed_email,
+        include_ml=True,
+    )
+
+    assert (
+        result_without_ml["risk_assessment"]
+        == result_with_ml["risk_assessment"]
+    )
+
+    assert result_without_ml["risk_assessment"]["risk_score"] == 90
+    assert result_with_ml["ml_assessment"]["score_impact"] == 0
+
+
+def test_ml_prediction_failure_does_not_interrupt_rule_detection(
+    monkeypatch,
+):
+    """Verify that ML errors do not interrupt rule-based analysis."""
+
+    import models.inference as inference
+
+    engine, parsed_email = _configure_ml_isolation_pipeline(monkeypatch)
+
+    def failing_prediction(url):
+        raise RuntimeError("Simulated model inference failure")
+
+    monkeypatch.setattr(
+        inference,
+        "predict_url",
+        failing_prediction,
+    )
+
+    result = engine.analyze_parsed_email(
+        parsed_email,
+        include_ml=True,
+    )
+
+    assert result["ml_assessment"]["status"] == "unavailable"
+    assert len(result["ml_assessment"]["errors"]) == 1
+
+    # Rule-based detection must still complete normally.
+    assert result["risk_assessment"]["risk_score"] == 90
+    assert result["risk_assessment"]["severity"] == "critical"
+    assert len(result["risk_assessment"]["findings"]) == 4
+
+
+
+
+
+def test_normal_pdf_attachment_does_not_generate_findings():
+    from src.detection_engine import (
+        analyze_attachment_signals,
+        evaluate_attachment_rules,
+    )
+
+    parsed_email = {
+        "attachments": [{
+            "filename": "invoice.pdf",
+            "extension": ".pdf",
+            "content_type": "application/pdf",
+            "size": 1024,
+            "sha256": "a" * 64,
+            "detected_type": "pdf",
+            "signature_mismatch": False,
+        }]
+    }
+
+    signals = analyze_attachment_signals(parsed_email)
+
+    assert signals["total"] == 1
+    assert evaluate_attachment_rules(signals) == []
+
+
+def test_executable_attachment_generates_att001():
+    from src.detection_engine import (
+        analyze_attachment_signals,
+        evaluate_attachment_rules,
+    )
+
+    parsed_email = {
+        "attachments": [{
+            "filename": "program.exe",
+            "extension": ".exe",
+            "content_type": "application/octet-stream",
+            "size": 2048,
+            "sha256": "b" * 64,
+            "detected_type": "pe",
+            "signature_mismatch": False,
+        }]
+    }
+
+    findings = evaluate_attachment_rules(
+        analyze_attachment_signals(parsed_email)
+    )
+
+    assert [finding["rule_id"] for finding in findings] == ["ATT-001"]
+    assert findings[0]["category"] == "attachment"
+    assert findings[0]["points"] == 20
+
+
+def test_double_extension_generates_att002_without_att001():
+    from src.detection_engine import (
+        analyze_attachment_signals,
+        evaluate_attachment_rules,
+    )
+
+    parsed_email = {
+        "attachments": [{
+            "filename": "invoice.pdf.exe",
+            "extension": ".exe",
+            "content_type": "application/octet-stream",
+            "size": 2048,
+            "sha256": "c" * 64,
+            "detected_type": "pe",
+            "signature_mismatch": False,
+        }]
+    }
+
+    findings = evaluate_attachment_rules(
+        analyze_attachment_signals(parsed_email)
+    )
+
+    assert [finding["rule_id"] for finding in findings] == ["ATT-002"]
+
+
+def test_attachment_signature_mismatch_generates_att003():
+    from src.detection_engine import (
+        analyze_attachment_signals,
+        evaluate_attachment_rules,
+    )
+
+    parsed_email = {
+        "attachments": [{
+            "filename": "invoice.pdf",
+            "extension": ".pdf",
+            "content_type": "application/pdf",
+            "size": 2048,
+            "sha256": "d" * 64,
+            "detected_type": "pe",
+            "signature_mismatch": True,
+        }]
+    }
+
+    findings = evaluate_attachment_rules(
+        analyze_attachment_signals(parsed_email)
+    )
+
+    assert [finding["rule_id"] for finding in findings] == ["ATT-003"]
+    assert findings[0]["points"] == 15
+
+
+def test_attachment_findings_contribute_to_email_risk_score():
+    from src.detection_engine import analyze_parsed_email
+
+    parsed_email = {
+        "headers": {},
+        "urls": [],
+        "body": {"plain_text": "", "html": ""},
+        "attachments": [{
+            "filename": "program.exe",
+            "extension": ".exe",
+            "content_type": "application/octet-stream",
+            "size": 2048,
+            "sha256": "e" * 64,
+            "detected_type": "pe",
+            "signature_mismatch": False,
+        }],
+    }
+
+    result = analyze_parsed_email(parsed_email)
+
+    assert result["attachment_analysis"]["total"] == 1
+    assert any(
+        finding["rule_id"] == "ATT-001"
+        for finding in result["risk_assessment"]["findings"]
+    )
+    assert result["risk_assessment"]["risk_score"] >= 20

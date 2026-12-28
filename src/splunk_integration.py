@@ -59,6 +59,7 @@ def create_siem_event(
     analysis_result: dict,
     email_metadata: Optional[dict] = None,
     mitre_mappings: Optional[list] = None,
+    parsed_email: Optional[dict] = None,
 ) -> dict:
     """
     Convert a Detection Engine result into a normalized SIEM event.
@@ -80,7 +81,10 @@ def create_siem_event(
     # Reuse the existing conservative MITRE mapper unless mappings
     # have already been supplied by the caller.
     if mitre_mappings is None:
-        mitre_mappings = map_mitre_attack(analysis_result)
+        mitre_mappings = map_mitre_attack(
+            analysis_result,
+            parsed_email=parsed_email,
+        )
 
     if not isinstance(mitre_mappings, list):
         raise ValueError("mitre_mappings must be a list.")

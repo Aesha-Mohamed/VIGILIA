@@ -12,6 +12,7 @@ import pytest
 from src.report_generator import (
     create_case_report,
     generate_markdown_report,
+    generate_html_report,
     save_case_report,
 )
 
@@ -417,7 +418,8 @@ def test_generate_markdown_report(
     assert "## Recommended Response Actions" in markdown
 
 # Verify that both export formats are written to the output directory.
-def test_save_case_report_creates_json_and_markdown_files(
+# Verify that all three report formats are saved in the case directory.
+def test_save_case_report_creates_all_report_files(
     sample_parsed_email,
     sample_analysis_result,
     tmp_path,
@@ -432,30 +434,41 @@ def test_save_case_report_creates_json_and_markdown_files(
         output_dir=tmp_path,
     )
 
-    json_path = tmp_path / (
-        f"case_{report['case']['case_id']}.json"
-    )
-    markdown_path = tmp_path / (
-        f"case_{report['case']['case_id']}.md"
+    case_directory = (
+        tmp_path / "cases" / report["case"]["case_id"]
     )
 
+    json_path = case_directory / "case.json"
+    markdown_path = case_directory / "report.md"
+    html_path = case_directory / "report.html"
+
+    assert case_directory.is_dir()
     assert json_path.exists()
     assert markdown_path.exists()
+    assert html_path.exists()
 
+    assert saved_paths["case_dir"] == str(case_directory)
     assert saved_paths["json_path"] == str(json_path)
     assert saved_paths["markdown_path"] == str(markdown_path)
+    assert saved_paths["html_path"] == str(html_path)
 
-    # Confirm that the JSON file contains the original case information.
+    # Confirm that the JSON file preserves the original case information.
     with json_path.open("r", encoding="utf-8") as json_file:
         saved_report = json.load(json_file)
 
     assert saved_report["case"]["case_id"] == report["case"]["case_id"]
     assert saved_report["assessment"]["risk_score"] == 90
 
-    # Confirm that the Markdown file contains the report title.
+    # Confirm that the Markdown report contains its title.
     markdown_content = markdown_path.read_text(encoding="utf-8")
-
     assert "# Phishing Incident Report" in markdown_content
+
+    # Confirm that the HTML report is standalone and includes its content.
+    html_content = html_path.read_text(encoding="utf-8")
+    assert "<!DOCTYPE html>" in html_content
+    assert "#5E1A2E" in html_content
+    assert "#F1C5C9" in html_content
+    assert "Investigation Report" in html_content
 
 # Verify that saving creates the destination directory when necessary.
 def test_save_report_creates_missing_output_directory(
@@ -478,6 +491,15 @@ def test_save_report_creates_missing_output_directory(
     assert destination.exists()
     assert destination.is_dir()
 
+    case_directory = (
+        destination / "cases" / report["case"]["case_id"]
+    )
+
+    assert case_directory.exists()
+    assert (case_directory / "case.json").exists()
+    assert (case_directory / "report.md").exists()
+    assert (case_directory / "report.html").exists()
+
 # Verify that invalid reports cannot be exported.
 def test_save_invalid_report_raises_error(tmp_path):
     with pytest.raises(ValueError, match="report"):
@@ -492,3 +514,145 @@ def test_save_report_requires_case_id(tmp_path):
             {"case": {}},
             output_dir=tmp_path,
         )
+
+
+# Verify that untrusted email content is escaped in HTML reports.
+def test_generate_html_report_escapes_untrusted_content(
+    sample_parsed_email,
+    sample_analysis_result,
+):
+    report = create_case_report(
+        sample_parsed_email,
+        sample_analysis_result,
+    )
+
+    report["email"]["subject"] = "<script>alert('test')</script>"
+
+    html_content = generate_html_report(report)
+
+    assert "&lt;script&gt;" in html_content
+    assert "<script>alert('test')</script>" not in html_content
+
+
+
+def test_ml_assessment_is_preserved_separately(
+    sample_parsed_email,
+    sample_analysis_result,
+):
+    ml_assessment = {
+        "status": "completed",
+        "model": "random_forest",
+        "purpose": "informational_only",
+        "score_impact": 0,
+        "results": [
+            {
+                "url": "https://example.test",
+                "prediction": 1,
+                "label": "phishing",
+                "phishing_probability": 0.91,
+                "legitimate_probability": 0.09,
+            }
+        ],
+        "errors": [],
+    }
+
+    sample_analysis_result["ml_assessment"] = ml_assessment
+
+    report = create_case_report(
+        sample_parsed_email,
+        sample_analysis_result,
+    )
+
+    assert report["ml_assessment"] == ml_assessment
+    assert report["assessment"]["risk_score"] == 90
+    assert report["assessment"]["severity"] == "critical"
+
+    # The report must not share mutable ML data with its input.
+    assert report["ml_assessment"] is not ml_assessment
+
+
+def test_missing_ml_assessment_defaults_to_disabled(
+    sample_parsed_email,
+    sample_analysis_result,
+):
+    report = create_case_report(
+        sample_parsed_email,
+        sample_analysis_result,
+    )
+
+    assert report["ml_assessment"]["status"] == "disabled"
+    assert report["ml_assessment"]["score_impact"] == 0
+    assert report["ml_assessment"]["results"] == []
+
+
+def test_markdown_report_displays_ml_assessment(
+    sample_parsed_email,
+    sample_analysis_result,
+):
+    sample_analysis_result["ml_assessment"] = {
+        "status": "completed",
+        "model": "random_forest",
+        "purpose": "informational_only",
+        "score_impact": 0,
+        "results": [
+            {
+                "url": "https://example.test",
+                "prediction": 1,
+                "label": "phishing",
+                "phishing_probability": 0.91,
+                "legitimate_probability": 0.09,
+            }
+        ],
+        "errors": [],
+    }
+
+    report = create_case_report(
+        sample_parsed_email,
+        sample_analysis_result,
+    )
+
+    markdown = generate_markdown_report(report)
+
+    assert "Experimental ML Assessment" in markdown
+    assert "random_forest" in markdown
+    assert "91.00%" in markdown
+    assert "9.00%" in markdown
+    assert "do not change the rule-based risk score" in markdown
+
+
+def test_html_report_displays_ml_assessment_without_changing_score(
+    sample_parsed_email,
+    sample_analysis_result,
+):
+    sample_analysis_result["ml_assessment"] = {
+        "status": "completed",
+        "model": "random_forest",
+        "purpose": "informational_only",
+        "score_impact": 0,
+        "results": [
+            {
+                "url": "https://example.test",
+                "prediction": 1,
+                "label": "phishing",
+                "phishing_probability": 0.91,
+                "legitimate_probability": 0.09,
+            }
+        ],
+        "errors": [],
+    }
+
+    report = create_case_report(
+        sample_parsed_email,
+        sample_analysis_result,
+    )
+
+    html = generate_html_report(report)
+
+    assert "Experimental ML Assessment" in html
+    assert "random_forest" in html
+    assert "91.00%" in html
+    assert "9.00%" in html
+
+    assert report["assessment"]["risk_score"] == 90
+    assert report["assessment"]["severity"] == "critical"
+    assert report["ml_assessment"]["score_impact"] == 0

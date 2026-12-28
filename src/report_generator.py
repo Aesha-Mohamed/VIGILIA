@@ -16,6 +16,7 @@ import json
 import ipaddress
 import re
 import uuid
+from html import escape
 
 from copy import deepcopy
 from datetime import datetime, timezone
@@ -23,6 +24,8 @@ from email.utils import parseaddr
 from pathlib import Path
 from urllib.parse import urlsplit
 from typing import Optional
+
+from jinja2 import Environment, FileSystemLoader
 
 from src.mitre_attack_mapper import map_mitre_attack
 
@@ -86,6 +89,10 @@ def _extract_email_metadata(parsed_email: dict) -> dict:
             "filename": attachment.get("filename"),
             "content_type": attachment.get("content_type"),
             "size": attachment.get("size"),
+            "extension": attachment.get("extension"),
+            "sha256": attachment.get("sha256"),
+            "detected_type": attachment.get("detected_type"),
+            "signature_mismatch": attachment.get("signature_mismatch"),
         }
         for attachment in attachments
         if isinstance(attachment, dict)
@@ -305,7 +312,10 @@ def create_case_report(
 
     # Generate MITRE mappings when the caller has not supplied them.
     if mitre_mappings is None:
-        mitre_mappings = map_mitre_attack(analysis_result)
+        mitre_mappings = map_mitre_attack(
+            analysis_result,
+            parsed_email=parsed_email,
+        )
 
     if not isinstance(mitre_mappings, list):
         raise ValueError("mitre_mappings must be a list.")
@@ -336,6 +346,19 @@ def create_case_report(
     # Record the report creation time in UTC.
     created_at = datetime.now(timezone.utc).isoformat()
 
+    # Preserve ML output separately from the rule-based risk assessment.
+    ml_assessment = analysis_result.get("ml_assessment")
+
+    if not isinstance(ml_assessment, dict):
+        ml_assessment = {
+            "status": "disabled",
+            "model": "random_forest",
+            "purpose": "informational_only",
+            "score_impact": 0,
+            "results": [],
+            "errors": [],
+        }
+
     # Build the complete structured case report.
     report = {
         "schema_version": "1.0",
@@ -361,8 +384,13 @@ def create_case_report(
                 risk_assessment.get("category_counts", {})
             ),
         },
+        "ml_assessment": deepcopy(ml_assessment),
         "findings": deepcopy(valid_findings),
         "iocs": iocs,
+        "analysis": {
+            key: deepcopy(analysis_result.get(key + "_analysis"))
+            for key in ("header", "url", "content", "attachment")
+        },
         "threat_intelligence": deepcopy(threat_intelligence),
         "mitre_attack": deepcopy(mitre_mappings),
         "response_recommendations": recommendations,
@@ -500,7 +528,171 @@ def generate_markdown_report(report: dict) -> str:
             ])
     else:
         lines.append("No detection findings were reported.")
+        
+        
+    # Display static attachment analysis separately from general findings.
+    analysis = report.get("analysis", {})
+    if not isinstance(analysis, dict):
+        analysis = {}
 
+    attachment_analysis = analysis.get("attachment", {})
+    if not isinstance(attachment_analysis, dict):
+        attachment_analysis = {}
+
+    analyzed_attachments = attachment_analysis.get("attachments", [])
+    if not isinstance(analyzed_attachments, list):
+        analyzed_attachments = []
+
+    lines.extend([
+        "## Attachment Analysis",
+        "",
+        "Static inspection only. Attachments were not opened, extracted, "
+        "or executed.",
+        "",
+        f"- **Attachments analyzed:** "
+        f"{attachment_analysis.get('total', len(analyzed_attachments))}",
+        "",
+    ])
+
+    if not analyzed_attachments:
+        lines.append("No attachments found.")
+        lines.append("")
+    else:
+        for index, attachment in enumerate(
+            analyzed_attachments, start=1
+        ):
+            if not isinstance(attachment, dict):
+                continue
+
+            lines.extend([
+                f"### Attachment {index}: "
+                f"{attachment.get('filename') or 'Unnamed attachment'}",
+                "",
+                f"- **Declared MIME type:** "
+                f"{attachment.get('content_type') or 'Unknown'}",
+                f"- **Extension:** "
+                f"{attachment.get('extension') or 'Unknown'}",
+                f"- **Size:** {attachment.get('size', 'Unknown')} bytes",
+                f"- **SHA-256:** `{attachment.get('sha256') or 'Unavailable'}`",
+                f"- **Recognized signature:** "
+                f"{attachment.get('detected_type') or 'Unknown'}",
+                f"- **Signature mismatch:** "
+                f"{'Yes' if attachment.get('signature_mismatch') else 'No'}",
+                f"- **Dangerous extension:** "
+                f"{'Yes' if attachment.get('dangerous_extension') else 'No'}",
+                f"- **Double extension:** "
+                f"{'Yes' if attachment.get('double_extension') else 'No'}",
+                "",
+            ])
+
+    lines.extend([
+        "SHA-256 values are provided for identification and evidence only; "
+        "they do not establish whether a file is malicious.",
+        "",
+    ])
+
+    
+    # Display experimental ML predictions separately from rule findings.
+    ml = report.get("ml_assessment", {})
+    if not isinstance(ml, dict):
+        ml = {}
+
+    ml_results = ml.get("results", [])
+    if not isinstance(ml_results, list):
+        ml_results = []
+
+    ml_errors = ml.get("errors", [])
+    if not isinstance(ml_errors, list):
+        ml_errors = []
+
+    ml_score = ml.get("score")
+    highest_probability = ml.get("highest_url_phishing_probability")
+
+    score_text = (
+        f"{float(ml_score):.2f}%"
+        if isinstance(ml_score, (int, float))
+        else "N/A"
+    )
+    highest_text = (
+        f"{float(highest_probability):.2f}%"
+        if isinstance(highest_probability, (int, float))
+        else "N/A"
+    )
+
+    lines.extend([
+        "## Experimental ML Assessment (Informational Only)",
+        "",
+        f"- **Status:** {ml.get('status', 'disabled')}",
+        f"- **Model:** {ml.get('model', 'N/A')}",
+        f"- **Purpose:** {ml.get('purpose', 'informational_only')}",
+        f"- **Average URL phishing probability:** {score_text}",
+        f"- **Highest URL phishing probability:** {highest_text}",
+        f"- **URLs found:** {ml.get('total_urls', len(ml_results))}",
+        f"- **URLs assessed:** {ml.get('assessed_urls', len(ml_results))}",
+        f"- **Predicted phishing:** {ml.get('phishing_urls', 'N/A')}",
+        f"- **Predicted legitimate:** {ml.get('legitimate_urls', 'N/A')}",
+        f"- **Prediction failures:** {len(ml_errors)}",
+        f"- **Rule-based risk-score impact:** {ml.get('score_impact', 0)}",
+        "",
+        "The average URL phishing probability is the arithmetic mean "
+        "of the phishing probabilities for successfully assessed URLs. "
+        "It is not a calibrated probability that the entire email is phishing.",
+        "",
+        "ML predictions are experimental supporting information. "
+        "They do not change the rule-based risk score, severity, "
+        "or detection findings.",
+        "",
+    ])
+
+    if ml_results:
+        for result in ml_results:
+            if not isinstance(result, dict):
+                continue
+
+            phishing_probability = result.get("phishing_probability")
+            legitimate_probability = result.get("legitimate_probability")
+
+            phishing_text = (
+                f"{float(phishing_probability) * 100:.2f}%"
+                if isinstance(phishing_probability, (int, float))
+                else "N/A"
+            )
+            legitimate_text = (
+                f"{float(legitimate_probability) * 100:.2f}%"
+                if isinstance(legitimate_probability, (int, float))
+                else "N/A"
+            )
+
+            lines.extend([
+                f"### URL: {result.get('url', 'N/A')}",
+                f"- **Prediction:** {result.get('prediction', 'N/A')}",
+                f"- **Label:** {result.get('label', 'N/A')}",
+                f"- **Phishing probability:** {phishing_text}",
+                f"- **Legitimate probability:** {legitimate_text}",
+                f"- **Decision threshold:** {result.get('threshold', 'N/A')}",
+                f"- **Model:** {result.get('model', ml.get('model', 'N/A'))}",
+                "",
+            ])
+    elif ml.get("status") == "no_urls":
+        lines.append("No URLs were found for ML assessment.")
+        lines.append("")
+    else:
+        lines.append("No ML prediction results available.")
+        lines.append("")
+
+    if ml_errors:
+        lines.append("**ML errors:**")
+        for error in ml_errors:
+            if isinstance(error, dict):
+                error_url = error.get("url")
+                error_message = error.get("error", "Unknown error")
+                prefix = f"{error_url}: " if error_url else ""
+                lines.append(f"- {prefix}{error_message}")
+            else:
+                lines.append(f"- {error}")
+        lines.append("")
+
+    
     # Display extracted indicators of compromise.
     lines.extend([
         "## Indicators of Compromise (IOCs)",
@@ -594,18 +786,42 @@ def generate_markdown_report(report: dict) -> str:
     # Return the complete Markdown report as one string.
     return "\n".join(lines) + "\n"
 
+
+def generate_html_report(report: dict) -> str:
+    """
+    Render the detailed, standalone HTML case report.
+
+    Jinja autoescaping protects against untrusted email values.
+    """
+    if not isinstance(report, dict):
+        raise ValueError("report must be a dictionary.")
+
+    for section in ("case", "assessment"):
+        if not isinstance(report.get(section, {}), dict):
+            raise ValueError(f"report must contain a valid {section} section.")
+
+    templates = Path(__file__).resolve().parent.parent / "dashboard" / "templates"
+    environment = Environment(loader=FileSystemLoader(templates), autoescape=True)
+    environment.filters["defang"] = lambda value: (
+        str(value).replace("http", "hxxp").replace(".", "[.]")
+    )
+
+    return environment.get_template("report.html").render(r=report)
+
+
 def save_case_report(
     report: dict,
     output_dir: str | Path = "output",
 ) -> dict:
     """
-    Save a case report in JSON and Markdown formats.
+    Save a case report in JSON, Markdown, and HTML formats.
 
-    Both files use the same case identifier so that they can be
-    associated with the same incident.
+    Each case receives its own directory under output_dir/cases.
+    All three files share the same case identifier.
 
     Returns:
-        A dictionary containing the paths of the generated files.
+        A dictionary containing the case directory and generated
+        file paths.
     """
     # Validate the report and retrieve its case identifier.
     if not isinstance(report, dict):
@@ -621,18 +837,24 @@ def save_case_report(
     if not isinstance(case_id, str) or not case_id.strip():
         raise ValueError("report must contain a valid case_id.")
 
-    # Sanitize the identifier before using it in filenames.
+    # Sanitize the identifier before using it as a directory name.
     safe_case_id = re.sub(r"[^A-Za-z0-9_-]", "_", case_id)
 
-    # Create the output directory if it does not already exist.
-    destination = Path(output_dir)
-    destination.mkdir(parents=True, exist_ok=True)
+    # Create a separate directory for this case.
+    cases_directory = Path(output_dir) / "cases"
+    case_directory = cases_directory / safe_case_id
+    case_directory.mkdir(parents=True, exist_ok=True)
 
-    # Construct both output paths.
-    json_path = destination / f"case_{safe_case_id}.json"
-    markdown_path = destination / f"case_{safe_case_id}.md"
+    # Construct the three report paths.
+    json_path = case_directory / "case.json"
+    markdown_path = case_directory / "report.md"
+    html_path = case_directory / "report.html"
 
-    # Serialize the structured report as readable JSON.
+    # Generate report content before writing the files.
+    markdown_content = generate_markdown_report(report)
+    html_content = generate_html_report(report)
+
+    # Save the structured report as readable JSON.
     with json_path.open("w", encoding="utf-8") as json_file:
         json.dump(
             report,
@@ -642,16 +864,21 @@ def save_case_report(
             default=str,
         )
 
-    # Generate and save the analyst-readable Markdown report.
-    markdown_content = generate_markdown_report(report)
-
+    # Save the analyst-readable Markdown report.
     markdown_path.write_text(
         markdown_content,
         encoding="utf-8",
     )
 
-    # Return the generated paths for use by other modules.
+    # Save the standalone HTML report.
+    html_path.write_text(
+        html_content,
+        encoding="utf-8",
+    )
+
     return {
+        "case_dir": str(case_directory),
         "json_path": str(json_path),
         "markdown_path": str(markdown_path),
+        "html_path": str(html_path),
     }

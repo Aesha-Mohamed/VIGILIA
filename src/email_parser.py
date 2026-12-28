@@ -1,5 +1,7 @@
 # Import Path to handle file paths safely across operating systems.
 from pathlib import Path
+import hashlib
+from src.attachment_analyzer import inspect_attachment
 
 # Import the email parsing tools from Python's standard library.
 from email import policy
@@ -202,51 +204,103 @@ def extract_urls(body):
     return unique_urls
 #===========================
 
+def _get_file_extension(filename: str | None) -> str:
+    """Return the lowercase extension of an attachment filename."""
+    if not isinstance(filename, str) or not filename:
+        return ""
+
+    return Path(filename).suffix.lower()
+
+
+def _detect_file_signature(payload: bytes | None) -> str | None:
+    """
+    Identify a small set of common file signatures.
+
+    This is a static byte-prefix check, not full file validation.
+    """
+    if not isinstance(payload, bytes) or not payload:
+        return None
+
+    signatures = [
+        (b"%PDF-", "pdf"),
+        (b"\x89PNG\r\n\x1a\n", "png"),
+        (b"\xff\xd8\xff", "jpeg"),
+        (b"GIF87a", "gif"),
+        (b"GIF89a", "gif"),
+        (b"PK\x03\x04", "zip"),
+        (b"PK\x05\x06", "zip"),
+        (b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1", "ole"),
+        (b"{\\rtf", "rtf"),
+        (b"MZ", "pe"),
+        (b"\x7fELF", "elf"),
+        (b"\x1f\x8b", "gzip"),
+    ]
+
+    for signature, file_type in signatures:
+        if payload.startswith(signature):
+            return file_type
+
+    return None
+
+
+def _get_signature_extension_mismatch(
+    extension: str,
+    detected_type: str | None,
+) -> bool:
+    """Check whether a recognized signature conflicts with its extension."""
+    if not extension or not detected_type:
+        return False
+
+    expected_extensions = {
+        "pdf": {".pdf"},
+        "png": {".png"},
+        "jpeg": {".jpg", ".jpeg"},
+        "gif": {".gif"},
+        "zip": {".zip", ".docx", ".xlsx", ".pptx", ".jar"},
+        "ole": {".doc", ".xls", ".ppt", ".msg"},
+        "rtf": {".rtf"},
+        "pe": {".exe", ".dll", ".scr", ".cpl"},
+        "elf": {".elf", ".so"},
+        "gzip": {".gz", ".tgz"},
+    }
+
+    allowed = expected_extensions.get(detected_type)
+
+    # Unknown signature types are not treated as mismatches.
+    if allowed is None:
+        return False
+
+    return extension not in allowed
+
+
+
 
 def extract_attachments(email_message) -> list:
     """
-    Extract metadata about email attachments.
+    Extract attachment metadata using the dedicated attachment analyzer.
 
-    The function does not execute, open, or save attachments.
-    It only collects information about each attachment.
+    Attachment bytes are inspected in memory and are not included
+    in the returned metadata.
     """
-
-    # Create a list to store attachment information.
     attachments = []
 
-    # Walk through all parts of the email.
     for part in email_message.walk():
-
-        # Get the attachment filename, if available.
         filename = part.get_filename()
-
-        # Get the content disposition.
         disposition = part.get_content_disposition()
 
-        # Identify attachment parts.
-        # A filename can also indicate an attachment even
-        # when the Content-Disposition header is missing.
         if disposition == "attachment" or filename:
-
-            # Decode the attachment payload into bytes.
             payload = part.get_payload(decode=True)
 
-            # Calculate the attachment size in bytes.
-            # If no payload exists, report its size as zero.
-            attachment_size = len(payload) if payload is not None else 0
+            attachment_info = inspect_attachment(
+                filename=filename,
+                content_type=part.get_content_type(),
+                payload=payload,
+            )
 
-            # Collect the attachment metadata.
-            attachment_info = {
-                "filename": filename,
-                "content_type": part.get_content_type(),
-                "size": attachment_size,
-            }
-
-            # Add the metadata to the attachment list.
             attachments.append(attachment_info)
 
-    # Return the collected attachment information.
     return attachments
+
 
 #============================
 def parse_email_bytes(raw_email: bytes) -> dict:

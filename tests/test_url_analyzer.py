@@ -1276,3 +1276,20 @@ def test_unicode_normalization_preserves_normal_domains():
 
     assert result == "google"
 #=======================================================
+
+def test_root_path_has_zero_path_length():
+    from src.url_analyzer import extract_url_features
+
+    without_slash = extract_url_features("https://example.com")
+    with_slash = extract_url_features("https://example.com/")
+
+    assert without_slash["path_length"] == 0
+    assert with_slash["path_length"] == 0
+
+
+def test_non_root_path_length_is_preserved():
+    from src.url_analyzer import extract_url_features
+
+    result = extract_url_features("https://example.com/login")
+
+    assert result["path_length"] == len("/login")

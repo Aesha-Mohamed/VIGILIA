@@ -35,6 +35,8 @@ from src.content_analyzer import (
 # Local threat-intelligence enrichment.
 from src.threat_intel import enrich_indicator
 
+from src.attachment_analyzer import analyze_attachment_signals
+
 
 # Risk score boundaries used to determine the final severity.
 # The score will be capped at 100.
@@ -522,6 +524,81 @@ def analyze_content_signals(parsed_email: dict) -> dict:
     }
 
 
+
+
+
+def evaluate_attachment_rules(attachment_signals: dict) -> list:
+    """Generate findings for suspicious attachment characteristics."""
+    findings = []
+
+    attachments = attachment_signals.get("attachments", [])
+    if not isinstance(attachments, list):
+        return findings
+
+    for attachment in attachments:
+        if not isinstance(attachment, dict):
+            continue
+
+        evidence = {
+            "filename": attachment.get("filename"),
+            "extension": attachment.get("extension"),
+            "content_type": attachment.get("content_type"),
+            "size": attachment.get("size"),
+            "sha256": attachment.get("sha256"),
+            "detected_type": attachment.get("detected_type"),
+        }
+
+        # A misleading double extension gets its own finding.
+        # Do not also count the same extension as ATT-001.
+        if attachment.get("double_extension") is True:
+            findings.append(
+                create_finding(
+                    rule_id="ATT-002",
+                    category="attachment",
+                    title="Potentially misleading double extension",
+                    description=(
+                        "The attachment filename uses a document-like "
+                        "extension before an executable or script extension."
+                    ),
+                    points=15,
+                    evidence=evidence,
+                )
+            )
+
+        elif attachment.get("dangerous_extension") is True:
+            findings.append(
+                create_finding(
+                    rule_id="ATT-001",
+                    category="attachment",
+                    title="Executable or script attachment detected",
+                    description=(
+                        "The attachment filename uses an extension "
+                        "commonly associated with executable or script files."
+                    ),
+                    points=20,
+                    evidence=evidence,
+                )
+            )
+
+        if attachment.get("signature_mismatch") is True:
+            findings.append(
+                create_finding(
+                    rule_id="ATT-003",
+                    category="attachment",
+                    title="Attachment extension and signature mismatch",
+                    description=(
+                        "The attachment's recognized file signature "
+                        "does not match its filename extension."
+                    ),
+                    points=15,
+                    evidence=evidence,
+                )
+            )
+
+    return findings
+
+
+
 def evaluate_content_rules(content_signals: dict) -> list:
     """
     Evaluate email text and HTML evidence to generate findings.
@@ -684,7 +761,129 @@ def calculate_risk_score(findings: list) -> dict:
     }
 
 
-# 6. Connect all detection layers
+#6. ML
+def _assess_urls_with_ml(url_signals: list) -> dict:
+    """
+    Run ML URL predictions independently of rule-based detection.
+
+    The aggregate ML score is the arithmetic mean of the phishing
+    probabilities for successfully assessed URLs, expressed as 0-100.
+
+    ML predictions never contribute findings or points to the
+    rule-based risk score.
+    """
+
+    assessment = {
+        "status": "completed",
+        "model": "random_forest",
+        "purpose": "informational_only",
+        "score": None,
+        "score_type": "average_url_phishing_probability",
+        "score_impact": 0,
+        "total_urls": len(url_signals),
+        "assessed_urls": 0,
+        "phishing_urls": 0,
+        "legitimate_urls": 0,
+        "results": [],
+        "errors": [],
+    }
+
+    if not url_signals:
+        assessment["status"] = "no_urls"
+        return assessment
+
+    try:
+        from models.inference import predict_url
+    except Exception as error:
+        assessment["status"] = "unavailable"
+        assessment["errors"].append({
+            "error": f"ML inference could not be imported: {error}"
+        })
+        return assessment
+
+    for signal in url_signals:
+        url = signal.get("url")
+
+        try:
+            prediction = predict_url(url)
+
+            phishing_probability = float(
+                prediction["phishing_probability"]
+            )
+            legitimate_probability = float(
+                prediction["legitimate_probability"]
+            )
+            predicted_class = int(prediction["prediction"])
+
+            if not (
+                0.0 <= phishing_probability <= 1.0
+                and 0.0 <= legitimate_probability <= 1.0
+            ):
+                raise ValueError("Model probabilities are outside [0, 1].")
+
+            if abs(
+                phishing_probability + legitimate_probability - 1.0
+            ) > 1e-6:
+                raise ValueError("Model probabilities do not sum to 1.")
+
+            if predicted_class not in (0, 1):
+                raise ValueError("Model returned an unknown prediction class.")
+
+            label = (
+                "phishing" if predicted_class == 1 else "legitimate"
+            )
+
+            result = {
+                "url": url,
+                "prediction": predicted_class,
+                "label": label,
+                "phishing_probability": phishing_probability,
+                "legitimate_probability": legitimate_probability,
+                "threshold": prediction.get("threshold", 0.5),
+                "model": prediction.get("model", "random_forest"),
+            }
+
+            assessment["results"].append(result)
+
+        except Exception as error:
+            assessment["errors"].append({
+                "url": url,
+                "error": str(error),
+            })
+
+    results = assessment["results"]
+    assessment["assessed_urls"] = len(results)
+    assessment["phishing_urls"] = sum(
+        item["prediction"] == 1 for item in results
+    )
+    assessment["legitimate_urls"] = sum(
+        item["prediction"] == 0 for item in results
+    )
+
+    if results:
+        probabilities = [
+            item["phishing_probability"] for item in results
+        ]
+
+        assessment["score"] = round(
+            sum(probabilities) / len(probabilities) * 100,
+            2,
+        )
+        assessment["highest_url_phishing_probability"] = round(
+            max(probabilities) * 100,
+            2,
+        )
+
+    if assessment["errors"]:
+        assessment["status"] = (
+            "partial" if results else "unavailable"
+        )
+
+    return assessment
+
+
+
+# 7. Connect all detection layers
 '''
 1. Analyze email headers and authentication.
 2. Extract and analyze URLs.
@@ -693,18 +892,17 @@ def calculate_risk_score(findings: list) -> dict:
 5. Collect all findings.
 6. Calculate the final risk score.
 '''
+
 def analyze_parsed_email(
     parsed_email: dict,
     trusted_authserv_id: str | None = None,
+    include_ml: bool = False,
 ) -> dict:
     """
     Run the complete rule-based detection pipeline on a parsed email.
 
-    Coordinates header, URL, threat-intelligence, and content
-    analysis, then combines all findings into one risk assessment.
-
-    This function uses local analysis only and does not visit URLs
-    or make external network requests.
+    Optional ML predictions provide informational support only.
+    They do not generate findings or affect the risk score.
     """
 
     # Collect email header and authentication evidence.
@@ -738,23 +936,43 @@ def analyze_parsed_email(
 
     # Generate findings from content analysis.
     content_findings = evaluate_content_rules(content_signals)
+    # Analyze attachment metadata and generate attachment findings.
+    attachment_signals = analyze_attachment_signals(parsed_email)
+    attachment_findings = evaluate_attachment_rules(attachment_signals)
 
-    # Combine findings from all detection layers.
+    # Combine findings from all rule-based detection layers.
     all_findings = (
         header_findings
         + url_findings
         + threat_intel_findings
         + content_findings
+        + attachment_findings
     )
 
-    # Calculate the unified risk score and severity.
+    # Calculate the risk score using rule-based findings only.
     risk_assessment = calculate_risk_score(all_findings)
 
-    # Return the complete analysis with its supporting evidence.
+    # Run ML separately when explicitly enabled.
+    if include_ml:
+        ml_assessment = _assess_urls_with_ml(url_signals)
+    else:
+        ml_assessment = {
+            "status": "disabled",
+            "model": "random_forest",
+            "purpose": "informational_only",
+            "score_impact": 0,
+            "results": [],
+            "errors": [],
+        }
+
+    # Return the complete analysis and separate ML assessment.
     return {
         "header_analysis": header_signals,
         "url_analysis": url_signals,
         "threat_intelligence": threat_intel_results,
         "content_analysis": content_signals,
         "risk_assessment": risk_assessment,
+        "ml_assessment": ml_assessment,
+        "attachment_analysis": attachment_signals,
     }
+

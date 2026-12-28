@@ -133,7 +133,7 @@ def test_pipeline_processes_raw_email_bytes(
         return analysis_result
 
     # Replace the MITRE mapper with a predictable mapping.
-    def fake_map_mitre(result):
+    def fake_map_mitre(result, parsed_email=None):
         calls.append("mitre")
         assert result is analysis_result
         return mitre_mappings
@@ -236,7 +236,7 @@ def test_pipeline_processes_eml_file(
     monkeypatch.setattr(
         main,
         "map_mitre_attack",
-        lambda result: mitre_mappings,
+        lambda result, parsed_email=None: mitre_mappings
     )
     monkeypatch.setattr(
         main,
@@ -289,7 +289,7 @@ def test_pipeline_uses_same_mitre_mappings_for_report_and_splunk(
     monkeypatch.setattr(
         main,
         "map_mitre_attack",
-        lambda result: mitre_mappings,
+        lambda result, parsed_email=None: mitre_mappings,
     )
 
     # Capture the mappings passed into the report generator.
@@ -360,7 +360,7 @@ def test_pipeline_preserves_report_when_splunk_fails(
     monkeypatch.setattr(
         main,
         "map_mitre_attack",
-        lambda result: mitre_mappings,
+        lambda result, parsed_email=None: mitre_mappings,
     )
     monkeypatch.setattr(
         main,
@@ -418,7 +418,7 @@ def test_pipeline_can_skip_splunk(
     monkeypatch.setattr(
         main,
         "map_mitre_attack",
-        lambda result: mitre_mappings,
+        lambda result, parsed_email=None: mitre_mappings,
     )
     monkeypatch.setattr(
         main,

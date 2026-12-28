@@ -269,3 +269,208 @@ def test_parent_technique_and_subtechniques_are_documented():
         "T1566.003",
         "T1566.004",
     }
+
+
+
+def test_credential_request_and_email_url_map_to_spearphishing_link():
+    finding = {
+        "rule_id": "CNT-002",
+        "category": "content",
+        "title": "Credential request detected",
+        "evidence": {
+            "detected": True,
+            "matched_keywords": ["password", "verify account"],
+        },
+    }
+
+    parsed_email = {
+        "urls": ["https://login-example.test/verify"],
+        "attachments": [],
+    }
+
+    result = map_mitre_attack(
+        create_analysis_result([finding]),
+        parsed_email=parsed_email,
+    )
+
+    assert len(result) == 1
+    assert result[0]["technique_id"] == "T1566.002"
+    assert result[0]["mapping_confidence"] == "medium"
+    assert result[0]["related_rule_ids"] == ["CNT-002"]
+
+
+def test_password_field_and_email_url_map_to_spearphishing_link():
+    finding = {
+        "rule_id": "CNT-004",
+        "category": "content",
+        "title": "HTML password field detected",
+        "evidence": {
+            "detected": True,
+        },
+    }
+
+    parsed_email = {
+        "urls": ["https://login-example.test"],
+    }
+
+    result = map_mitre_attack(
+        create_analysis_result([finding]),
+        parsed_email=parsed_email,
+    )
+
+    assert len(result) == 1
+    assert result[0]["technique_id"] == "T1566.002"
+
+
+def test_html_link_mismatch_and_email_url_map_to_spearphishing_link():
+    finding = {
+        "rule_id": "CNT-007",
+        "category": "content",
+        "title": "HTML link mismatch detected",
+        "evidence": {
+            "mismatches_detected": True,
+        },
+    }
+
+    parsed_email = {
+        "urls": ["https://external-example.test/login"],
+    }
+
+    result = map_mitre_attack(
+        create_analysis_result([finding]),
+        parsed_email=parsed_email,
+    )
+
+    assert len(result) == 1
+    assert result[0]["technique_id"] == "T1566.002"
+
+
+def test_two_correlated_phishing_indicators_map_with_medium_confidence():
+    findings = [
+        {
+            "rule_id": "CNT-001",
+            "category": "content",
+            "title": "Urgency language detected",
+            "evidence": {"detected": True},
+        },
+        {
+            "rule_id": "CNT-003",
+            "category": "content",
+            "title": "Impersonation language detected",
+            "evidence": {"detected": True},
+        },
+    ]
+
+    parsed_email = {
+        "urls": ["https://example.test/verify"],
+    }
+
+    result = map_mitre_attack(
+        create_analysis_result(findings),
+        parsed_email=parsed_email,
+    )
+
+    assert len(result) == 1
+    assert result[0]["technique_id"] == "T1566.002"
+    assert result[0]["mapping_confidence"] == "medium"
+
+
+def test_urgency_alone_does_not_map_even_with_email_url():
+    finding = {
+        "rule_id": "CNT-001",
+        "category": "content",
+        "title": "Urgency language detected",
+        "evidence": {"detected": True},
+    }
+
+    parsed_email = {
+        "urls": ["https://example.test/verify"],
+    }
+
+    result = map_mitre_attack(
+        create_analysis_result([finding]),
+        parsed_email=parsed_email,
+    )
+
+    assert result == []
+
+
+def test_critical_severity_alone_does_not_create_mitre_mapping():
+    analysis_result = create_analysis_result([])
+    analysis_result["risk_assessment"]["severity"] = "critical"
+    analysis_result["risk_assessment"]["risk_score"] = 100
+
+    parsed_email = {
+        "urls": [],
+        "attachments": [],
+    }
+
+    assert map_mitre_attack(
+        analysis_result,
+        parsed_email=parsed_email,
+    ) == []
+
+
+def test_attachment_presence_alone_does_not_map_to_spearphishing_attachment():
+    parsed_email = {
+        "urls": [],
+        "attachments": [
+            {
+                "filename": "invoice.pdf",
+                "content_type": "application/pdf",
+                "size": 50000,
+            }
+        ],
+    }
+
+    result = map_mitre_attack(
+        create_analysis_result([]),
+        parsed_email=parsed_email,
+    )
+
+    assert result == []
+
+
+def test_ti_mapping_has_high_confidence_without_content_findings():
+    finding = create_threat_intel_finding(
+        "https://malicious.example/login"
+    )
+
+    result = map_mitre_attack(
+        create_analysis_result([finding]),
+        parsed_email={"urls": ["https://malicious.example/login"]},
+    )
+
+    assert len(result) == 1
+    assert result[0]["technique_id"] == "T1566.002"
+    assert result[0]["mapping_confidence"] == "high"
+
+
+def test_mapping_preserves_original_analysis_result():
+    finding = {
+        "rule_id": "CNT-002",
+        "category": "content",
+        "title": "Credential request detected",
+        "evidence": {"detected": True},
+    }
+
+    analysis_result = create_analysis_result([finding])
+    original = {
+        "risk_score": analysis_result["risk_assessment"]["risk_score"],
+        "findings": [
+            dict(item)
+            for item in analysis_result["risk_assessment"]["findings"]
+        ],
+    }
+
+    map_mitre_attack(
+        analysis_result,
+        parsed_email={"urls": ["https://example.test/login"]},
+    )
+
+    assert analysis_result["risk_assessment"]["risk_score"] == (
+        original["risk_score"]
+    )
+    assert analysis_result["risk_assessment"]["findings"] == (
+        original["findings"]
+    )

@@ -230,12 +230,16 @@ def extract_url_features(url: str) -> dict | None:
         # Check whether the URL contains a valid port.
         port = parsed.port
 
+        # Treat an empty path and a root-only "/" path identically.
+        # A root slash does not represent a meaningful path segment.
+        path_length = 0 if parsed.path in ("", "/") else len(parsed.path)
+
         # Build the feature dictionary.
         features = {
             # General URL information.
             "url_length": len(url),
             "hostname_length": len(hostname),
-            "path_length": len(parsed.path),
+            "path_length": path_length,
             "query_length": len(parsed.query),
 
             # Character counts.
