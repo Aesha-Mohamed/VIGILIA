@@ -19,3 +19,6 @@ beautifulsoup4
 nltk
 
 python-dotenv
+
+# Web dashboard backend
+Flask>=3.0,<4.0

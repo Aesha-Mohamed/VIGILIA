@@ -1,0 +1,17 @@
+{
+    "source_records": 235795,
+    "invalid_urls": 0,
+    "duplicate_urls": 466,
+    "conflicting_duplicate_urls": 0,
+    "processed_records": 235329,
+    "label_distribution": {
+        "0": 134850,
+        "1": 100479
+    },
+    "unique_domain_groups": 175509,
+    "train_records": 188263,
+    "test_records": 47066,
+    "train_phishing_rate": 0.427,
+    "test_phishing_rate": 0.427,
+    "train_test_domain_overlap": 0
+}

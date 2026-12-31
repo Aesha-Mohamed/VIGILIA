@@ -333,6 +333,7 @@ def parse_email_bytes(raw_email: bytes) -> dict:
         "reply_to": email_message.get("Reply-To"),
         "return_path": email_message.get("Return-Path"),
         "message_id": email_message.get("Message-ID"),
+        "received": [str(v) for v in email_message.get_all("Received", [])],
     }
     
     # Extract the plain-text and HTML email bodies.

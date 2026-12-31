@@ -1,0 +1,23 @@
+<header><img src="/static/brand.png" alt="Vigilia, phishing detection and analysis platform" class="brand"><a href="/">Dashboard</a><a href="/cases">Cases</a><a href="/intel">Threat Intel</a><a href="/iocs">IOCs</a><a href="/mitre">MITRE ATT&amp;CK</a><a href="/campaigns">Campaigns</a><a href="/triage">Triage</a></header>
+<button id="navtoggle" type="button" aria-label="Show or hide menu">&#9776;</button>
+<script>
+(() => {
+
+    const icon = document.createElement('link');
+    icon.rel = 'icon'; icon.type = 'image/png'; icon.href = '/static/logo.png?v=2';
+    document.head.append(icon);
+
+    const path = location.pathname;
+    document.querySelectorAll('header a').forEach(a => {
+        const href = a.getAttribute('href');
+        a.classList.toggle('on', href === '/' ? path === '/' : path.startsWith(href));
+    });
+    const apply = off => document.body.classList.toggle('nav-off', off);
+    try { apply(localStorage.getItem('navOff') === '1'); } catch (e) {}
+    document.getElementById('navtoggle').onclick = () => {
+        const off = !document.body.classList.contains('nav-off');
+        apply(off);
+        try { localStorage.setItem('navOff', off ? '1' : '0'); } catch (e) {}
+    };
+})();
+</script>

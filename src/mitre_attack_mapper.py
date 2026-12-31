@@ -5,6 +5,7 @@ Evidence-driven MITRE ATT&CK mapping for phishing-related activity.
 Mappings are based on email delivery context and corroborating detection
 evidence. Risk severity alone is never used to assign a technique.
 """
+import re
 
 MITRE_PHISHING = {
     "technique_id": "T1566",
@@ -289,3 +290,91 @@ def map_mitre_attack(
             "mapping_reason": mapping_reason,
         }
     ]
+
+
+
+RISKY_EXTENSIONS = (
+    ".html", ".htm", ".exe", ".js", ".vbs", ".scr", ".iso", ".img", ".zip",
+    ".rar", ".docm", ".xlsm", ".lnk", ".bat", ".ps1", ".hta",
+)
+PHONE = re.compile(r"\+?\d[\d\s().-]{7,}\d")
+CALL = re.compile(r"\b(call|phone|dial)\b", re.IGNORECASE)
+
+
+def _mapping(technique_id, name, tactic, confidence, reason, rules):
+    return {
+        "technique_id": technique_id,
+        "technique_name": name,
+        "tactic": tactic,
+        "mapping_confidence": confidence,
+        "mapping_reason": reason,
+        "related_rule_ids": sorted(rules),
+    }
+
+
+def map_additional(analysis_result: dict, parsed_email: dict) -> list:
+    """Return mappings supported by the findings and the parsed email."""
+    findings = (analysis_result.get("risk_assessment") or {}).get("findings") or []
+    rules = {finding.get("rule_id") for finding in findings}
+    text = "{} {}".format(
+        (parsed_email.get("headers") or {}).get("subject") or "",
+        (parsed_email.get("body") or {}).get("plain_text") or "",
+    )
+    risky = [
+        item.get("filename") for item in parsed_email.get("attachments") or []
+        if str(item.get("filename") or "").lower().endswith(RISKY_EXTENSIONS)
+    ]
+    mappings = []
+
+    if risky and rules:
+        mappings.append(_mapping(
+            "T1566.001", "Phishing: Spearphishing Attachment", "Initial Access",
+            "medium",
+            f"Suspicious email with a high-risk attachment type: {', '.join(risky)}. "
+            "The file was not executed.", rules))
+
+    if CALL.search(text) and PHONE.search(text) and rules:
+        mappings.append(_mapping(
+            "T1566.004", "Phishing: Spearphishing Voice", "Initial Access", "medium",
+            "The message pushes the reader to call a phone number (callback phishing).",
+            rules))
+
+    harvest = rules & {"CNT-002", "CNT-004"}
+    if "CNT-004" in rules or ("CNT-002" in rules and parsed_email.get("urls")):
+        mappings.append(_mapping(
+            "T1598.003", "Phishing for Information: Spearphishing Link",
+            "Reconnaissance", "high" if "CNT-004" in rules else "medium",
+            "The message seeks credentials through a form or link.", harvest))
+
+    headers = rules & {"HDR-001", "HDR-002", "HDR-003", "HDR-004"}
+    if "URL-005" in rules or ("CNT-003" in rules and headers):
+        mappings.append(_mapping(
+            "T1684.001", "Social Engineering: Impersonation", "Stealth", "medium",
+            "Lookalike domain, or impersonation wording with header anomalies.",
+            headers | (rules & {"URL-005", "CNT-003"})))
+
+    if "HDR-003" in rules:
+        mappings.append(_mapping(
+            "T1684.002", "Social Engineering: Email Spoofing", "Stealth", "high",
+            "DMARC failed for the visible sender domain.",
+            rules & {"HDR-001", "HDR-002", "HDR-003"}))
+    
+    for rule, technique_id, name, reason in (
+        ("ATT-002", "T1036.007", "Masquerading: Double File Extension",
+         "An attachment name hides its real type behind a second extension."),
+        ("ATT-003", "T1036.008", "Masquerading: Masquerade File Type",
+         "An attachment's content does not match its extension."),
+        ("URL-005", "T1583.001", "Acquire Infrastructure: Domains",
+         "A link uses a domain that imitates a trusted brand."),
+    ):
+        if rule in rules:
+            tactic = "Resource Development" if rule == "URL-005" else "Stealth"
+            confidence = "low" if rule == "URL-005" else "medium"
+            mappings.append(_mapping(
+                technique_id, name, tactic, confidence, reason, {rule}))
+
+    return mappings
+
+
+
+

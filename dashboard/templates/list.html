@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{title}}</title><style>{% include "_style.css" %}</style></head><body>
+{% include "_nav.html" %}<main><section><h2>{{title}}</h2>
+<p><input id="q" placeholder="Search" aria-label="Search"> <select id="f" aria-label="Filter"><option value="">All</option>{% for o in options %}<option>{{o}}</option>{% endfor %}</select> {% if export %}<a class="btn" href="/iocs.csv">&#11015; Export CSV</a>{% endif %}</p></section>
+{% for heading, rows in groups %}<section class="group">{% if heading %}<h2>{{heading}}</h2>{% endif %}<div class="scroll"><table><thead><tr><th>{{first}}</th><th>{{second}}</th>{% if show_status %}<th>Reputation</th>{% endif %}<th>Number of cases</th><th>Cases</th></tr></thead><tbody>
+{% for a,b,ids,key,status in rows %}<tr data-f="{{key}}"><td>{{a}}</td><td>{{b}}</td>{% if show_status %}<td><span class="sev {{ {'Blocklist match':'high','Allowlist match':'low'}.get(status,'medium') }}">{{status}}</span></td>{% endif %}<td><b>{{ids|length}}</b></td><td><details><summary>Show {{ids|length}} case{{'s' if ids|length!=1}}</summary><ul>{% for i in ids %}<li><a href="/cases/{{i}}">{{case_name(i)}}</a> <span class="mut">{{i[:8]}}</span></li>{% endfor %}</ul></details></td></tr>{% else %}<tr><td colspan="5">Nothing yet.</td></tr>{% endfor %}
+</tbody></table></div></section>{% else %}<section><p class="mut">Nothing yet.</p></section>{% endfor %}</main>
+<script>
+const q=document.getElementById('q'),f=document.getElementById('f');
+function go(){document.querySelectorAll('.group').forEach(g=>{let shown=0;g.querySelectorAll('tbody tr').forEach(r=>{r.hidden=!(r.textContent.toLowerCase().includes(q.value.toLowerCase())&&(!f.value||r.dataset.f===f.value));if(!r.hidden)shown++});g.hidden=!shown})}
+q.oninput=f.onchange=go;
+</script></body></html>

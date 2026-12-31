@@ -1,0 +1,222 @@
+{% import "_m.html" as m %}{% set c=r.case %}{% set a=r.assessment %}{% set score=a.risk_score or 0 %}{% set e=r.email or {} %}{% set f=r.findings or [] %}{% set an=r.analysis or {} %}{% set ti=r.threat_intelligence or [] %}{% set ml=r.ml_assessment or {} %}
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{c.title}}</title><style>{% include "_style.css" %}</style></head><body>
+{% include "_nav.html" %}<main><h1>Phishing Investigation Report</h1>
+<section><h2>{{e.subject or '(no subject)'}}</h2><p>{{m.sev(a.severity)}} &nbsp;<b>Score {{score}}/100</b> &nbsp;Status: {{c.status}}<br><span class="mut">Case {{c.case_id}}, created {{c.created_at}}</span></p>
+<div class="scale"><i style="left:{{score}}%"></i></div><p class="mut">Low 0–29, Medium 30–59, High 60–84, Critical 85–100</p>
+<div class="alert"><b>{% if score>=60 %}Likely phishing.{% elif score>=30 %}Suspicious, analyst verification needed.{% else %}Low risk: not enough evidence to call this phishing. This does not prove it is safe.{% endif %}</b>
+{{f|length}} rule(s) fired{% if f %}; the strongest was “{{(f|sort(attribute='points',reverse=true))[0].title}}”{% endif %}.</div></section>
+{% set rv=r.analyst or {} %}<section id="review"><h2>Analyst review</h2>
+<p><b>Status:</b> {{c.status}} &nbsp; <b>Verdict:</b> {{rv.verdict or 'undetermined'}}</p>
+{% for n in rv.notes or [] %}<div class="alert"><b>{{n.author}}</b> <span class="mut">{{n.time}}</span><br><span style="white-space:pre-wrap">{{n.text}}</span></div>{% else %}<p class="mut">No notes yet.</p>{% endfor %}
+{% if r.editable %}<form method="post" action="/cases/{{c.case_id}}/review">
+<p><label>Status <select name="status">{% for s in ['open','investigating','closed'] %}<option {{'selected' if s==c.status}}>{{s}}</option>{% endfor %}</select></label>
+<label>Verdict <select name="verdict">{% for v in ['undetermined','true positive','false positive'] %}<option {{'selected' if v==rv.verdict}}>{{v}}</option>{% endfor %}</select></label>
+<label>Your name <input name="author" maxlength="60"></label></p>
+<p><textarea name="note" rows="4" maxlength="2000" style="width:100%;font:inherit" aria-label="Note" placeholder="What did you check, and what did you find?"></textarea></p>
+<button>Save review</button></form>{% endif %}</section>
+<section><h2>How the score was built</h2><div class="scroll"><table><tr><th>Rule</th><th>Layer</th><th>Finding and why it matters</th><th>Points</th><th>Share</th></tr>
+{% set total=f|sum(attribute='points') %}{% for x in f|sort(attribute='points',reverse=true) %}<tr><td>{{x.rule_id}}</td><td>{{x.category}}</td><td><b>{{x.title}}</b><br>{{x.description}}</td><td>+{{x.points}}</td><td>{{(100*x.points/total)|round|int if total else 0}}%</td></tr>{% else %}<tr><td colspan="5">No rules fired.</td></tr>{% endfor %}</table></div>
+<p>Rule points total {{a.raw_score}}; final score {{score}} (capped at 100).</p></section>
+<section>
+<h2>Experimental ML Assessment (Informational Only)</h2>
+
+<p class="mut">
+ML predictions are experimental supporting information.
+They do not affect the rule-based risk score, severity, findings, or MITRE ATT&amp;CK mapping.
+The aggregate score is the average phishing probability of successfully assessed URLs,
+not a calibrated probability for the entire email.
+</p>
+
+<div class="grid">
+    <div>
+        <b>Status</b>
+        <p>{{ ml.get('status', 'disabled') }}</p>
+    </div>
+    <div>
+        <b>Model</b>
+        <p>{{ ml.get('model', 'N/A') }}</p>
+    </div>
+    <div>
+        <b>Average URL phishing probability</b>
+        <p>
+        {% if ml.get('score') is not none %}
+            {{ "%.2f"|format(ml.get('score')|float) }}%
+        {% else %}
+            N/A
+        {% endif %}
+        </p>
+    </div>
+    <div>
+        <b>Highest URL phishing probability</b>
+        <p>
+        {% if ml.get('highest_url_phishing_probability') is not none %}
+            {{ "%.2f"|format(ml.get('highest_url_phishing_probability')|float) }}%
+        {% else %}
+            N/A
+        {% endif %}
+        </p>
+    </div>
+    <div>
+        <b>URLs found</b>
+        <p>{{ ml.get('total_urls', (ml.get('results') or [])|length) }}</p>
+    </div>
+    <div>
+        <b>URLs assessed</b>
+        <p>{{ ml.get('assessed_urls', (ml.get('results') or [])|length) }}</p>
+    </div>
+    <div>
+        <b>Predicted phishing</b>
+        <p>{{ ml.get('phishing_urls', 'N/A') }}</p>
+    </div>
+    <div>
+        <b>Predicted legitimate</b>
+        <p>{{ ml.get('legitimate_urls', 'N/A') }}</p>
+    </div>
+    <div>
+        <b>Prediction failures</b>
+        <p>{{ (ml.get('errors') or [])|length }}</p>
+    </div>
+    <div>
+        <b>Rule-based score impact</b>
+        <p>{{ ml.get('score_impact', 0) }}</p>
+    </div>
+</div>
+
+{% if ml.get('status') == 'no_urls' %}
+<p class="mut">No URLs were found in this email, so ML assessment was not applicable.</p>
+{% endif %}
+
+{% for x in ml.get('results', []) %}
+<details open class="item"><summary>{{ x.url|defang }}</summary>
+<div class="grid">
+    <div><b>Prediction</b><p>{{ x.prediction if x.prediction is not none else 'N/A' }}</p></div>
+    <div><b>Label</b><p>{{ x.label or 'N/A' }}</p></div>
+    <div>
+        <b>Phishing probability</b>
+        <p>{{ "%.2f"|format((x.phishing_probability|float) * 100) }}%</p>
+    </div>
+    <div>
+        <b>Legitimate probability</b>
+        <p>{{ "%.2f"|format((x.legitimate_probability|float) * 100) }}%</p>
+    </div>
+    <div><b>Decision threshold</b><p>{{ x.threshold if x.threshold is defined else 'N/A' }}</p></div>
+    <div><b>Model</b><p>{{ x.model or ml.get('model', 'N/A') }}</p></div>
+</div></details>
+{% else %}
+{% if ml.get('status') != 'no_urls' %}
+<p class="mut">No ML prediction results available.</p>
+{% endif %}
+{% endfor %}
+
+{% for error in ml.get('errors', []) %}
+<p class="mut">
+    ML error:
+    {% if error is mapping %}
+        {% if error.get('url') %}{{ error.get('url') }} — {% endif %}
+        {{ error.get('error', 'Unknown error') }}
+    {% else %}
+        {{ error }}
+    {% endif %}
+</p>
+{% endfor %}
+</section>
+<section><h2>Message details</h2>{{m.kv(e)}}</section>
+<section><h2>Threat intelligence, blocklists and allowlists</h2>
+{% for t in ti %}{% set x=t.threat_intelligence %}<h3>{{t.url|defang}}</h3>
+{% if x.matches %}<div class="alert"><b>Malicious match found on a blocklist or threat feed</b>{% for hit in x.matches %}<details open class="item"><summary>Match {{loop.index}}: {{(hit.indicator or t.url)|defang}}</summary>{{m.kv(hit)}}</details>{% endfor %}</div>{% endif %}
+{% if x.allowlist_matches %}<div class="alert"><b>Allowlist match</b>{% for hit in x.allowlist_matches %}<details open class="item"><summary>Match {{loop.index}}: {{(hit.indicator or t.url)|defang}}</summary>{{m.kv(hit)}}</details>{% endfor %}</div>{% endif %}
+{% if not x.matches and not x.allowlist_matches %}<p>Status: {{x.status}}. No blocklist or allowlist match. This does not establish that the indicator is safe.</p>{% endif %}
+<p class="mut">Checked: {% for i in x.checked_indicators %}{{i.indicator_type}} {{i.indicator|defang}}; {% endfor %}{% if x.error %}Error: {{x.error}}{% endif %}</p>{% else %}<p>No URLs were available to check.</p>{% endfor %}</section>
+<section><h2>Indicators of compromise (extracted, not all confirmed malicious)</h2><div class="scroll"><table><tr><th>Type</th><th>Indicator (defanged)</th></tr>{% for k,vs in (r.iocs or {}).items() %}{% for v in vs %}<tr><td>{{k|replace('_',' ')}}</td><td>{{v|defang}}</td></tr>{% endfor %}{% endfor %}</table></div></section>
+{% set att = an.attachment %}
+<section>
+    <h2>Attachment Analysis</h2>
+
+    <p class="mut">
+        Static inspection only. Attachments were not opened,
+        extracted, or executed.
+    </p>
+
+    {% if att %}
+        <p><b>Attachments analyzed:</b> {{ att.total }}</p>
+
+        {% for x in att.attachments or [] %}
+            <div class="grid">
+                <div>
+                    <b>Filename</b>
+                    <p>{{ x.filename or 'Unnamed attachment' }}</p>
+                </div>
+                <div>
+                    <b>Declared MIME type</b>
+                    <p>{{ x.content_type or 'Unknown' }}</p>
+                </div>
+                <div>
+                    <b>Extension</b>
+                    <p>{{ x.extension or 'Unknown' }}</p>
+                </div>
+                <div>
+                    <b>Size</b>
+                    <p>{{ x.size if x.size is not none else 'Unknown' }} bytes</p>
+                </div>
+                <div>
+                    <b>Recognized signature</b>
+                    <p>{{ x.detected_type or 'Unknown' }}</p>
+                </div>
+                <div>
+                    <b>Signature mismatch</b>
+                    <p>{{ 'Yes' if x.signature_mismatch else 'No' }}</p>
+                </div>
+                <div>
+                    <b>Dangerous extension</b>
+                    <p>{{ 'Yes' if x.dangerous_extension else 'No' }}</p>
+                </div>
+                <div>
+                    <b>Double extension</b>
+                    <p>{{ 'Yes' if x.double_extension else 'No' }}</p>
+                </div>
+            </div>
+
+            <p><b>SHA-256:</b></p>
+            <p class="mut">{{ x.sha256 or 'Unavailable' }}</p>
+            {% if x.virustotal %}{% set v = x.virustotal %}
+            <p><b>VirusTotal:</b> {{ v.status }}{% if v.detection_stats %}, {{ v.detection_stats.malicious }} malicious and {{ v.detection_stats.suspicious }} suspicious detections{% endif %}{% if v.error %} <span class="mut">({{ v.error }})</span>{% endif %}</p>
+            {% endif %}
+            <hr>
+        {% else %}
+            <p>No attachments found.</p>
+        {% endfor %}
+
+        <p class="mut">
+            SHA-256 is provided for identification and evidence only.
+            It does not establish whether a file is malicious.
+        </p>
+    {% else %}
+        <p class="mut">
+            Attachment analysis is not available for this case.
+        </p>
+    {% endif %}
+</section>
+{% set h=an.header %}<section><h2>Header and authentication analysis</h2>{% if h %}<p class="mut">SPF checks the sending server, DKIM the message signature, and DMARC that either one aligns with the visible From domain. Failures or a diverted Reply-To suggest spoofing.</p><div class="grid auth">{% for k,v in h.items() %}<div><h3>{{k|replace('_',' ')|capitalize}}</h3>{{m.kv(v)}}</div>{% endfor %}</div>{% else %}<p class="mut">Not stored for this case (created before this update).</p>{% endif %}</section>
+<section><h2>URL analysis</h2><p class="mut">Structure of each link: length, encoding, IP hosts, lookalike domains, shorteners and suspicious words. Links are never visited.</p>{% for u in an.url or [] %}<details open class="item"><summary>{{u.url|defang}}</summary>{% if u.features and u.features.has_ip_address %}<div class="alert">This link uses a raw IP address instead of a domain.</div>{% endif %}{% if u.lookalike and u.lookalike.is_lookalike %}<div class="alert">Lookalike of {{u.lookalike.trusted_domain|defang}}.</div>{% endif %}<div class="grid">{% for k,v in u.items() if k!='url' %}<div><h3>{{k|capitalize}}</h3>{{m.kv(v)}}</div>{% endfor %}</div></details>{% else %}<p class="mut">No URL analysis recorded.</p>{% endfor %}</section>
+<section><h2>Content analysis</h2><p class="mut">Language and HTML traits used to pressure a reader or collect credentials.</p>{% set ct=an.content %}{% if ct %}{% for part,d in ct.items() %}<details open class="item"><summary>{{part|upper if part=='html' else part|capitalize}}</summary>{% if part=='text' %}<div class="scroll"><table><tr><th>Check</th><th>Matched phrases</th><th>Why flagged</th></tr>{% for k,v in d.items() if v is mapping and v.detected %}<tr><td>{{k|replace('_',' ')}}</td><td>{{v.matches|join(', ')}}</td><td>{% for x in v.evidence or [] if x is mapping %}{{x.description}} {% endfor %}</td></tr>{% else %}<tr><td colspan="3">No suspicious language detected.</td></tr>{% endfor %}</table></div>{% else %}{{m.kv(d)}}{% endif %}</details>{% endfor %}{% else %}<p class="mut">Not stored for this case.</p>{% endif %}</section>
+<section><h2>Evidence for each finding</h2>{% for x in f %}<details open class="item"><summary>{{x.rule_id}}: {{x.title}}</summary>{{m.kv(x.evidence)}}</details>{% else %}<p>No findings.</p>{% endfor %}</section>
+<section><h2>MITRE ATT&amp;CK mapping</h2>{% for x in r.mitre_attack or [] %}<details open class="item"><summary>{{x.technique_id}}: {{x.technique_name}}</summary>{{m.kv(x)}}</details>{% else %}<p>No supported MITRE ATT&CK technique was established from the available evidence. This does not mean the email is benign. Technique mapping requires sufficient evidence to support a specific phishing technique or sub-technique.</p>{% endfor %}</section>
+<section><h2>Recommended response actions</h2><ol>{% for x in r.response_recommendations or [] %}<li>{{x}}</li>{% endfor %}</ol></section>
+<section><h2>Limitations</h2><ul>{% for x in r.limitations or [] %}<li>{{x}}</li>{% endfor %}</ul></section>
+</main>
+<script>
+document.querySelectorAll('main > section').forEach((section, i) => {
+    const heading = section.querySelector(':scope > h2');
+    if (!heading) return;
+    const details = document.createElement('details');
+    const summary = document.createElement('summary');
+    details.open = i < 2;              // first two sections start open
+    summary.append(heading);
+    details.append(summary, ...section.childNodes);
+    section.append(details);
+});
+// open everything before printing or saving as PDF
+addEventListener('beforeprint', () =>
+  document.querySelectorAll('details').forEach(d => d.open = true));
+</script>
+</body></html>

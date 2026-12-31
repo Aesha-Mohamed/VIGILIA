@@ -15,7 +15,7 @@ from typing import Union
 # Import the existing modules without duplicating their functionality.
 from src.email_parser import parse_email_bytes, parse_eml
 from src.detection_engine import analyze_parsed_email
-from src.mitre_attack_mapper import map_mitre_attack
+from src.mitre_attack_mapper import map_additional, map_mitre_attack
 from src.report_generator import create_case_report, save_case_report
 from src.splunk_integration import forward_analysis_to_splunk
 
@@ -44,6 +44,8 @@ def run_pipeline(
     output_dir: Union[str, Path] = "output",
     trusted_authserv_id: str | None = None,
     forward_to_splunk: bool = True,
+    include_ml: bool = False,
+    include_vt: bool = False,
 ) -> dict:
     """
     Execute the complete phishing analysis pipeline.
@@ -85,13 +87,29 @@ def run_pipeline(
         )
 
     # Run the existing rule-based detection engine.
-    analysis_result = analyze_parsed_email(
-        parsed_email,
-        trusted_authserv_id=trusted_authserv_id,
-    )
+    # Run rule-based detection by default.
+    # Pass the ML option only when explicitly enabled.
+    if include_ml:
+        analysis_result = analyze_parsed_email(
+            parsed_email,
+            trusted_authserv_id=trusted_authserv_id,
+            include_ml=True,
+            **({"include_vt": True} if include_vt else {}),
+        )
+    else:
+        analysis_result = analyze_parsed_email(
+            parsed_email,
+            trusted_authserv_id=trusted_authserv_id,
+            **({"include_vt": True} if include_vt else {}),
+        )
 
     # Map the detection evidence to the supported MITRE ATT&CK techniques.
-    mitre_mappings = map_mitre_attack(analysis_result)
+    mitre_mappings = map_mitre_attack(
+        analysis_result,
+        parsed_email=parsed_email,
+    )
+
+    mitre_mappings += map_additional(analysis_result, parsed_email)
 
     # Build the consolidated incident report using the same MITRE mappings.
     case_report = create_case_report(

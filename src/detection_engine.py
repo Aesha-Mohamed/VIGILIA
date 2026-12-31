@@ -37,6 +37,10 @@ from src.threat_intel import enrich_indicator
 
 from src.attachment_analyzer import analyze_attachment_signals
 
+import ipaddress
+import re
+from src.virus_total_client import lookup_file_hash
+
 
 # Risk score boundaries used to determine the final severity.
 # The score will be capped at 100.
@@ -283,6 +287,23 @@ def evaluate_url_rules(url_results: list) -> list:
                 )
             )
 
+        if features.get("has_punycode") is True:
+            findings.append(create_finding(
+                rule_id="URL-006", category="url",
+                title="URL uses a punycode domain",
+                description="Punycode can disguise a lookalike domain that uses foreign characters.",
+                points=15, evidence={"url": url},
+            ))
+
+        if features.get("has_at_symbol") is True:
+            findings.append(create_finding(
+                rule_id="URL-007", category="url",
+                title="URL contains an @ symbol",
+                description="Text before an @ can mislead a reader about the real destination.",
+                points=15, evidence={"url": url},
+            ))
+        
+        
         # Detect URL shorteners.
         if patterns.get("is_shortened_url") is True:
             findings.append(
@@ -883,6 +904,121 @@ def _assess_urls_with_ml(url_signals: list) -> dict:
 
 
 
+
+##new
+def evaluate_sender_ip_rules(parsed_email: dict) -> list:
+    """Check public IP addresses in Received headers against the blocklists."""
+    received = (parsed_email.get("headers") or {}).get("received") or []
+    checked = set()
+    matches = []
+
+    for header in received:
+        # Look only at the "from ..." part, which describes the sending server.
+        sender_part = str(header).split(" by ")[0]
+        for value in re.findall(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])", sender_part):
+            try:
+                address = ipaddress.ip_address(value)
+            except ValueError:
+                continue
+            if not address.is_global or value in checked:
+                continue
+            checked.add(value)
+            matches.extend(enrich_indicator(value).get("matches", []))
+
+    if not matches:
+        return []
+
+    return [create_finding(
+        rule_id="TI-002",
+        category="threat_intelligence",
+        title="Sender IP found on a blocklist",
+        description=(
+            "An IP address in the Received headers matched threat intelligence. "
+            "Headers added before your own mail server can be forged."
+        ),
+        points=30,
+        evidence={"checked_ips": sorted(checked), "matches": matches},
+    )]
+
+
+GIFT_CARD = re.compile(
+    r"\b(buy|purchase|get|send|need)\b.{0,80}\bgift ?cards?\b"
+    r"|\bgift ?cards?\b.{0,80}\b(codes?|scratch|photos?)\b", re.I)
+PAYMENT = re.compile(
+    r"\bbank (account|details)\b.{0,60}\b(changed|new|updated)\b"
+    r"|\b(new|updated|change[d]? (of|our))\b.{0,30}\bbank (account|details)\b"
+    r"|\b(wire|bank) transfer\b.{0,80}\b(today|urgent|immediately)\b"
+    r"|\b(urgent|today|immediately)\b.{0,80}\b(wire transfer|payment)\b"
+    r"|\b(wire transfer|payment)\b.{0,80}\b(today|urgent|immediately)\b", re.I)
+SECRECY = re.compile(
+    r"\b(keep (this|it) (private|confidential|between us)|do not (call|tell)"
+    r"|don'?t (call|tell)|reply to me only|i am in a meeting|i'm in a meeting)\b", re.I)
+
+
+def evaluate_payment_fraud_rules(parsed_email: dict) -> list:
+    """Detect payment and gift-card scams, which often contain no link."""
+    body = parsed_email.get("body") or {}
+    plain = body.get("plain_text") or ""
+    if not plain:
+        plain = re.sub(r"<[^>]+>", " ", body.get("html") or "")
+    subject = (parsed_email.get("headers") or {}).get("subject") or ""
+    text = " ".join(f"{subject}. {plain}".split())
+
+    findings = []
+    for rule_id, pattern, title, points in (
+        ("BEC-001", PAYMENT, "Payment or bank-detail request", 25),
+        ("BEC-002", GIFT_CARD, "Gift card request", 30),
+        ("BEC-003", SECRECY, "Secrecy or no-verification pressure", 10),
+    ):
+        match = pattern.search(text)
+        # Secrecy wording alone is normal; it counts only with a money request.
+        if not match or (rule_id == "BEC-003" and not findings):
+            continue
+        findings.append(create_finding(
+            rule_id=rule_id,
+            category="payment_fraud",
+            title=title,
+            description="The wording matches a common payment scam pattern.",
+            points=points,
+            evidence={"matched_text": match.group(0)},
+        ))
+
+    return findings
+
+
+#VirusTotal integration
+def evaluate_virustotal_rules(attachment_signals: dict) -> list:
+    """Look up attachment hashes on VirusTotal. Files are never uploaded."""
+    findings = []
+
+    # The free API allows 4 lookups a minute.
+    for item in (attachment_signals.get("attachments") or [])[:4]:
+        if not item.get("sha256"):
+            continue
+        result = lookup_file_hash(item["sha256"])
+        item["virustotal"] = result
+        if result["status"] != "malicious":
+            continue
+        findings.append(create_finding(
+            rule_id="ATT-004",
+            category="attachment",
+            title="Attachment flagged as malicious by VirusTotal",
+            description="Security engines on VirusTotal detected this file's hash.",
+            points=50,
+            evidence={
+                "filename": item.get("filename"),
+                "sha256": item["sha256"],
+                "detection_stats": result["detection_stats"],
+            },
+        ))
+
+    return findings
+
+
+
+
+
+
 # 7. Connect all detection layers
 '''
 1. Analyze email headers and authentication.
@@ -897,6 +1033,7 @@ def analyze_parsed_email(
     parsed_email: dict,
     trusted_authserv_id: str | None = None,
     include_ml: bool = False,
+    include_vt: bool = False,
 ) -> dict:
     """
     Run the complete rule-based detection pipeline on a parsed email.
@@ -939,6 +1076,8 @@ def analyze_parsed_email(
     # Analyze attachment metadata and generate attachment findings.
     attachment_signals = analyze_attachment_signals(parsed_email)
     attachment_findings = evaluate_attachment_rules(attachment_signals)
+    if include_vt:
+        attachment_findings += evaluate_virustotal_rules(attachment_signals)
 
     # Combine findings from all rule-based detection layers.
     all_findings = (
@@ -947,6 +1086,8 @@ def analyze_parsed_email(
         + threat_intel_findings
         + content_findings
         + attachment_findings
+        + evaluate_sender_ip_rules(parsed_email)
+        + evaluate_payment_fraud_rules(parsed_email)
     )
 
     # Calculate the risk score using rule-based findings only.

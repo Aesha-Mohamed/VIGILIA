@@ -1,0 +1,81 @@
+{% import "_m.html" as m %}<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VIGILIA</title><style>{% include "_style.css" %}</style></head><body>
+{% include "_nav.html" %}<main>
+{% macro table(rows) %}<div class="scroll"><table id="cases"><thead><tr><th>Case</th><th>Subject and sender</th><th>Severity</th><th>Score</th><th>Findings</th><th>Analyst</th><th>Created (UTC)</th><th>Report</th></tr></thead><tbody>{% for r in rows %}<tr data-s="{{r.assessment.severity}}" data-d="{{r.case.created_at[:10]}}"><td>{{r.case.case_id[:8]}}<br><span class="mut">{{r.case.status}}</span></td><td><b>{{r.email.subject or '(no subject)'}}</b><br><span class="mut">{{r.email['from']}}</span></td><td>{{m.sev(r.assessment.severity)}}</td><td><b>{{r.assessment.risk_score}}</b>/100<div class="bar"><i style="width:{{r.assessment.risk_score}}%"></i></div></td><td>{{r.findings|length}}</td><td>{% if r.analyst.verdict!='undetermined' %}<b>{{r.analyst.verdict}}</b><br>{% endif %}{% if r.analyst.notes %}{{r.analyst.notes[-1].text|truncate(60)}}<br><span class="mut">{{r.analyst.notes|length}} note(s)</span>{% else %}<span class="mut">No notes</span>{% endif %}</td><td>{{r.case.created_at[:16]|replace('T',' ')}}</td><td><a href="/cases/{{r.case.case_id}}">View report</a></td></tr>{% else %}<tr><td colspan="8">No cases yet. Upload an .eml file on the dashboard.</td></tr>{% endfor %}</tbody></table></div>{% endmacro %}
+{% if page=='cases' %}<section><h2>All cases ({{cases|length}})</h2><p><input id="q" placeholder="Search subject, sender or ID" aria-label="Search cases"> <select id="s" aria-label="Filter by severity"><option value="">All severities</option><option>critical</option><option>high</option><option>medium</option><option>low</option></select> <label>From <input type="date" id="from"></label> <label>To <input type="date" id="to"></label> <button type="button" id="clear">Clear filters</button></p>{{table(cases)}}</section>
+<script>const q=document.getElementById('q'),s=document.getElementById('s'),f=document.getElementById('from'),u=document.getElementById('to');function go(){document.querySelectorAll('#cases tbody tr').forEach(t=>t.hidden=!(t.textContent.toLowerCase().includes(q.value.toLowerCase())&&(!s.value||t.dataset.s===s.value)&&(!f.value||t.dataset.d>=f.value)&&(!u.value||t.dataset.d<=u.value)))}q.oninput=s.onchange=f.onchange=u.onchange=go</script>
+<script>document.getElementById('clear').onclick=()=>{q.value=s.value=f.value=u.value='';go()}</script>
+{% else %}<section><h2>Analyze an email</h2><form method="post" action="/analyze" enctype="multipart/form-data"><input type="file" name="eml" accept=".eml" required> <label><input type="checkbox" name="splunk"> Send to Splunk</label> <button>Analyze email</button></form></section>
+<div class="grid kpis">{% for n,v in st.kpis %}<div class="kpi">{{n}}<b>{{v}}</b></div>{% endfor %}</div>
+<div class="grid"><section><h2>Severity distribution</h2>{{m.bars(st.severity)}}</section><section><h2>Findings by detection layer</h2>{{m.bars(st.layers)}}</section><section><h2>Most triggered rules</h2>{{m.bars(st.rules)}}</section><section><h2>Authentication failures (SPF, DKIM, DMARC)</h2>{{m.bars(st.auth)}}</section><section><h2>Content indicators</h2>{{m.bars(st.content)}}</section><section><h2>MITRE ATT&amp;CK techniques</h2>{{m.bars(st.mitre)}}</section></div>
+<section><h2>Cases over time (UTC)</h2>
+<p class="period"><button type="button" data-step="-12" aria-label="Previous year">&#171;</button> <button type="button" data-step="-1" aria-label="Previous month">&#8249;</button> <b id="period"></b> <button type="button" data-step="1" aria-label="Next month">&#8250;</button> <button type="button" data-step="12" aria-label="Next year">&#187;</button> <select id="view" aria-label="Group by"><option value="month">By day</option><option value="year">By month</option></select></p>
+<div class="time" id="tl" data-days='{{st.timeline|tojson}}'></div>
+<p class="legend"><i class="t-critical"></i>Critical <i class="t-high"></i>High <i class="t-medium"></i>Medium <i class="t-low"></i>Low</p></section>
+<script>
+(() => {
+  const box = document.getElementById('tl'), view = document.getElementById('view');
+  const rows = JSON.parse(box.dataset.days), levels = ['critical', 'high', 'medium', 'low'];
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const last = rows.length ? rows[rows.length - 1][0] : new Date().toISOString();
+  let year = Number(last.slice(0, 4)), month = Number(last.slice(5, 7)) - 1;
+  const make = (tag, cls, text) => {
+    const e = document.createElement(tag);
+    e.className = cls; e.textContent = text ?? '';
+    return e;
+  };
+  function draw() {
+    const yearly = view.value === 'year';
+    const size = yearly ? 12 : new Date(year, month + 1, 0).getDate();
+    const data = Array.from({length: size}, () => ({}));
+    for (const [day, counts] of rows) {
+      const y = Number(day.slice(0, 4)), m = Number(day.slice(5, 7)) - 1;
+      if (y !== year || (!yearly && m !== month)) continue;
+      const i = yearly ? m : Number(day.slice(8, 10)) - 1;
+      for (const l of levels) data[i][l] = (data[i][l] || 0) + (counts[l] || 0);
+    }
+    const totals = data.map(c => levels.reduce((sum, l) => sum + (c[l] || 0), 0));
+    const top = Math.max(1, ...totals);
+    box.replaceChildren(...data.map((counts, i) => {
+      const column = make('div', 'day'), stack = make('div', 'stack');
+      stack.style.height = (150 * totals[i] / top) + 'px';
+      for (const l of levels) {
+        if (!counts[l]) continue;
+        const part = make('i', 't-' + l);
+        part.style.flex = counts[l];
+        part.title = l + ': ' + counts[l];
+        stack.append(part);
+      }
+      column.append(make('b', '', totals[i] || ''), stack,
+                    make('span', '', yearly ? months[i] : i + 1));
+      return column;
+    }));
+    const total = totals.reduce((a, b) => a + b, 0);
+    document.getElementById('period').textContent =
+      (yearly ? year : months[month] + ' ' + year) + ' (' + total + ' cases)';
+    document.querySelectorAll('[data-step="1"], [data-step="-1"]')
+      .forEach(b => b.hidden = yearly);
+  }
+  document.querySelectorAll('[data-step]').forEach(b => b.onclick = () => {
+    const d = new Date(year, month + Number(b.dataset.step), 1);
+    year = d.getFullYear(); month = d.getMonth(); draw();
+  });
+  view.onchange = draw;
+  draw();
+})();
+</script>
+<div class="grid"><section><h2>Top targeted recipients</h2>{{m.bars(st.recipients)}}</section><section><h2>Top sender domains</h2>{{m.bars(st.senders)}}</section></div>
+<div class="grid">
+<section><h2>Analyst verdicts</h2>{% set un,tp,fp=st.verdicts %}{% set all=tp+fp+un %}{% set x=100*tp/(all or 1) %}{% set y=x+100*fp/(all or 1) %}
+<div class="pie" style="background:conic-gradient(#5E1A2E 0 {{x}}%,#D9808F {{x}}% {{y}}%,#F1C5C9 {{y}}% 100%)"></div>
+<p class="legend"><i class="t-critical"></i>True positive {{tp}} <i class="t-medium"></i>False positive {{fp}} <i class="t-low"></i>Undetermined {{un}}</p></section>
+<section><h2>Verdicts by severity</h2>{% set top=st.byseverity|map(attribute=1)|map('max')|max %}<div class="groups">{% for i,name in [(1,'False positive'),(0,'True positive'),(2,'Undetermined')] %}<div class="group"><div class="cols">{% for level,counts in st.byseverity %}<div title="{{level}}: {{counts[i]}}"><b>{{counts[i]}}</b><i class="t-{{level|lower}}" style="height:{{130*counts[i]/(top or 1)}}px"></i></div>{% endfor %}</div><span>{{name}}</span></div>{% endfor %}</div><p class="legend"><i class="t-critical"></i>Critical <i class="t-high"></i>High <i class="t-medium"></i>Medium <i class="t-low"></i>Low</p></section>
+<section><h2>Review progress</h2>{% set un,tp,fp=st.verdicts %}{% set all=tp+fp+un %}{% set done=tp+fp %}
+<div class="tpfp"><i class="t-critical" style="flex:{{tp}}"></i><i class="t-medium" style="flex:{{fp}}"></i><i class="t-low" style="flex:{{un}}"></i></div>
+<table>{% for name,n in [('True positive',tp),('False positive',fp),('Undetermined',un)] %}<tr><td>{{name}}</td><td><b>{{n}}</b></td><td>{{(100*n/(all or 1))|round|int}}%</td></tr>{% endfor %}</table>
+<p>Reviewed: <b>{{done}} of {{all}}</b><br>Precision on reviewed cases: <b>{{ (100*tp/done)|round|int ~ '%' if done else 'no verdicts yet' }}</b></p></section>
+
+<section><h2>False positives by rule</h2>{{m.bars(st.fp_rules)}}</section>
+</div>
+<section><h2>URLs and threat intelligence</h2>
+<div class="scroll"><table><tr><th>URL (defanged)</th><th>Result</th><th>Case</th></tr>{% for u,res,i in st.urls %}<tr><td>{{u|defang}}</td><td>{{res}}</td><td><a href="/cases/{{i}}">{{i[:8]}}</a></td></tr>{% else %}<tr><td colspan="3">No URLs seen.</td></tr>{% endfor %}</table></div></section>
+<section><h2>Latest cases</h2>{{table(cases[:10])}}</section>{% endif %}</main></body></html>

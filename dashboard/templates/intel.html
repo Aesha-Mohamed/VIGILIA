@@ -1,0 +1,8 @@
+{% import "_m.html" as m %}<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Threat Intel</title><style>{% include "_style.css" %}</style></head><body>
+{% include "_nav.html" %}<main>
+<section><h2>Look up an indicator</h2><form action="/intel"><input name="q" value="{{q}}" size="50" placeholder="URL, domain or IP address" aria-label="Indicator" required> <button>Search</button></form>
+{% if result %}{% if result.matches %}<div class="alert"><b>Malicious match found</b>{{m.kv(result.matches)}}</div>{% elif result.error %}<div class="alert">{{result.error}}</div>{% else %}<p>No malicious match. This does not mean the indicator is safe.</p>{% endif %}
+{% if result.allowlist_matches %}<div class="alert"><b>Allowlist match</b>{{m.kv(result.allowlist_matches)}}</div>{% endif %}{% endif %}</section>
+<section><h2>Database coverage</h2><div class="scroll"><table><tr><th>Source</th><th>Type</th><th>Indicators</th></tr>{% for source,type,n in counts %}<tr><td>{{source}}</td><td>{{type}}</td><td>{{"{:,}".format(n)}}</td></tr>{% endfor %}</table></div></section>
+<section><h2>URLs seen in your cases</h2><div class="scroll"><table><tr><th>URL (defanged)</th><th>Result</th><th>Case</th></tr>{% for u,res,i in urls %}<tr><td>{{u|defang}}</td><td>{{res}}</td><td><a href="/cases/{{i}}">{{i[:8]}}</a></td></tr>{% else %}<tr><td colspan="3">No URLs yet.</td></tr>{% endfor %}</table></div></section>
+</main></body></html>
