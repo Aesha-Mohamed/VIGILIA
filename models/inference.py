@@ -14,10 +14,10 @@ from src.url_analyzer import extract_url_features, normalize_url
 MODEL_PATH = (
     Path(__file__).resolve().parent
     / "artifacts"
-    / "random_forest.joblib"
+    / "url_model.joblib"
 )
 
-MODEL_NAME = "random_forest"
+MODEL_NAME = "url_model"
 DEFAULT_THRESHOLD = 0.5
 
 
@@ -81,30 +81,9 @@ def predict_url(
     if normalized_url is None:
         raise ValueError("Invalid URL: URL normalization failed.")
 
-    features = extract_url_features(normalized_url)
-
-    if features is None:
-        raise ValueError("Invalid URL: URL features could not be extracted.")
-
-    missing_features = [
-        name for name in FEATURE_COLUMNS
-        if name not in features
-    ]
-
-    if missing_features:
-        raise ValueError(
-            f"URL feature extraction is missing: {missing_features}"
-        )
-
-    # Preserve the exact feature order used during training.
-    feature_row = pd.DataFrame(
-        [[features[name] for name in FEATURE_COLUMNS]],
-        columns=FEATURE_COLUMNS,
-    )
-
     model = load_model()
 
-    probabilities = model.predict_proba(feature_row)[0]
+    probabilities = model.predict_proba([normalized_url])[0]
 
     class_indices = {
         int(class_label): index
@@ -134,5 +113,5 @@ def predict_url(
         "phishing_probability": phishing_probability,
         "legitimate_probability": legitimate_probability,
         "threshold": float(threshold),
-        "model": MODEL_NAME,
+        "model": getattr(model, "model_name", MODEL_NAME),
     }

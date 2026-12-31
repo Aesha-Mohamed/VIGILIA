@@ -14,10 +14,10 @@ class FakeModel:
 
     def __init__(self, probabilities=(0.1, 0.9)):
         self.probabilities = np.array(probabilities, dtype=float)
-        self.received_columns = None
+        self.received_urls = None
 
     def predict_proba(self, data):
-        self.received_columns = list(data.columns)
+        self.received_urls = list(data)
         return np.array([self.probabilities])
 
 
@@ -53,14 +53,11 @@ def test_predict_url_returns_legitimate_result(monkeypatch):
     assert result["label"] == "legitimate"
 
 
-def test_model_receives_features_in_training_order(monkeypatch):
+def test_model_receives_the_normalized_url(monkeypatch):
     fake_model = FakeModel()
-
     monkeypatch.setattr(inference, "load_model", lambda: fake_model)
-
-    inference.predict_url("https://example.com/login")
-
-    assert fake_model.received_columns == FEATURE_COLUMNS
+    inference.predict_url("HTTPS://Example.com/login")
+    assert fake_model.received_urls == ["https://example.com/login"]
 
 
 @pytest.mark.parametrize("url", ["", "   ", None, 123])

@@ -874,6 +874,8 @@ def _assess_urls_with_ml(url_signals: list) -> dict:
 
     results = assessment["results"]
     assessment["assessed_urls"] = len(results)
+    if results:
+        assessment["model"] = results[0]["model"]
     assessment["phishing_urls"] = sum(
         item["prediction"] == 1 for item in results
     )

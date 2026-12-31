@@ -57,6 +57,7 @@ datasets/blocklist-domains-phishing-lite.txt
 datasets/raw/phiusiil/phiusiil.zip
 models/artifacts/
 *.joblib
+!models/artifacts/url_model.joblib
 *.pkl
 
 # Generated reports and local output

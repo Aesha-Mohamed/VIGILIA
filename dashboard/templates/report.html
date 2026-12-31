@@ -18,7 +18,7 @@
 {% set total=f|sum(attribute='points') %}{% for x in f|sort(attribute='points',reverse=true) %}<tr><td>{{x.rule_id}}</td><td>{{x.category}}</td><td><b>{{x.title}}</b><br>{{x.description}}</td><td>+{{x.points}}</td><td>{{(100*x.points/total)|round|int if total else 0}}%</td></tr>{% else %}<tr><td colspan="5">No rules fired.</td></tr>{% endfor %}</table></div>
 <p>Rule points total {{a.raw_score}}; final score {{score}} (capped at 100).</p></section>
 <section>
-<h2>Experimental ML Assessment (Informational Only)</h2>
+<h2>ML Assessment</h2>
 
 <p class="mut">
 ML predictions are experimental supporting information.
@@ -88,6 +88,13 @@ not a calibrated probability for the entire email.
 
 {% for x in ml.get('results', []) %}
 <details open class="item"><summary>{{ x.url|defang }}</summary>
+
+{% for t in ti if t.url == x.url and t.threat_intelligence.allowlist_matches %}
+<div class="alert"><b>Allowlisted domain.</b> Treat a phishing prediction here with caution.</div>
+{% endfor %}
+{% for u in an.url or [] if u.url == x.url and u.lookalike and u.lookalike.is_lookalike %}
+<div class="alert"><b>Lookalike of {{u.lookalike.trusted_domain|defang}}.</b> Do not rely on a legitimate prediction.</div>
+{% endfor %}
 <div class="grid">
     <div><b>Prediction</b><p>{{ x.prediction if x.prediction is not none else 'N/A' }}</p></div>
     <div><b>Label</b><p>{{ x.label or 'N/A' }}</p></div>

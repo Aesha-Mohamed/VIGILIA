@@ -111,6 +111,12 @@ def run_pipeline(
 
     mitre_mappings += map_additional(analysis_result, parsed_email)
 
+
+    # Weak evidence alone should not be reported as an ATT&CK technique.
+    if analysis_result.get("risk_assessment", {}).get("risk_score", 100) < 30:
+        mitre_mappings = []
+
+
     # Build the consolidated incident report using the same MITRE mappings.
     case_report = create_case_report(
         parsed_email=parsed_email,
