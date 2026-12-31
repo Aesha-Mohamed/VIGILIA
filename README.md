@@ -893,3 +893,45 @@ The key architectural decision is the separation between evidence collection and
 **Primary language:** Python  
 **Dashboard:** Flask  
 **Testing:** pytest
+
+<img width="1888" height="922" alt="image" src="https://github.com/user-attachments/assets/98d4b725-cd98-4af1-9c9e-ebb109a411c5" />
+<img width="1889" height="919" alt="image" src="https://github.com/user-attachments/assets/f9f8d05e-8da4-47fc-9a83-a669d4f0fe7d" />
+<img width="1882" height="924" alt="image" src="https://github.com/user-attachments/assets/40a40e5c-f3fa-4337-97aa-7f59f0c39fe3" />
+<img width="1882" height="924" alt="image" src="https://github.com/user-attachments/assets/332c4358-6677-4b73-a8d2-87d01f9a0434" />
+<img width="1886" height="923" alt="image" src="https://github.com/user-attachments/assets/764a733d-d9ff-47de-bd75-56fb83ae92c5" />
+<img width="1884" height="920" alt="image" src="https://github.com/user-attachments/assets/a5d45f24-ea88-4368-a20c-156fa843ecf4" />
+<img width="1884" height="921" alt="image" src="https://github.com/user-attachments/assets/24397f43-d076-48cc-a6d8-08f374b0643a" />
+<img width="1881" height="921" alt="image" src="https://github.com/user-attachments/assets/f5e6e8fb-74a3-40e5-b7d8-0c08c7ca28d8" />
+<img width="1886" height="923" alt="image" src="https://github.com/user-attachments/assets/9f221487-c245-47a6-b38e-a62f5da59528" />
+<img width="1887" height="920" alt="image" src="https://github.com/user-attachments/assets/0ff06305-d89a-41ee-a397-65e0c5728092" />
+<img width="1882" height="921" alt="image" src="https://github.com/user-attachments/assets/74c7d596-7f38-4a2f-af4b-492d6f1f7949" />
+<img width="1882" height="921" alt="image" src="https://github.com/user-attachments/assets/565611e2-a4dc-4ce8-9484-739575b65b6e" />
+<img width="1881" height="921" alt="image" src="https://github.com/user-attachments/assets/4f68e050-3647-403e-9eee-51825a7cf489" />
+<img width="1888" height="918" alt="image" src="https://github.com/user-attachments/assets/94a64acf-8466-4113-8fc7-a6936437673d" />
+<img width="1884" height="922" alt="image" src="https://github.com/user-attachments/assets/7ddf22a8-fdce-44ee-a59c-afe3ca3d63cd" />
+<img width="1885" height="924" alt="image" src="https://github.com/user-attachments/assets/ffc67f3c-0666-4429-ad9f-9b10fe871fbf" />
+<img width="1886" height="921" alt="image" src="https://github.com/user-attachments/assets/19c5822e-6054-48b7-92d1-18cdbc088d2e" />
+<img width="1883" height="921" alt="image" src="https://github.com/user-attachments/assets/82d00756-0f47-47a1-92d3-120d435a8a99" />
+<img width="1885" height="920" alt="image" src="https://github.com/user-attachments/assets/76b05fb7-a03c-46d5-ac1a-00d408f01811" />
+<img width="1885" height="923" alt="image" src="https://github.com/user-attachments/assets/b85cc681-9b5f-4bad-a829-7235d2bfd9c8" />
+<img width="1886" height="916" alt="image" src="https://github.com/user-attachments/assets/40987464-1c25-48b8-947e-8e5b2f0b17ab" />
+<img width="1887" height="921" alt="image" src="https://github.com/user-attachments/assets/552d2636-52ef-4632-9d44-ef4b2c51f272" />
+<img width="1884" height="919" alt="image" src="https://github.com/user-attachments/assets/6ccac9ea-44f6-4e14-9b1b-71ec2635279a" />
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
