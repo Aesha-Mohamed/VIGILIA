@@ -1004,6 +1004,7 @@ The key architectural decision is the separation between evidence collection and
 <img width="1882" height="921" alt="image" src="https://github.com/user-attachments/assets/565611e2-a4dc-4ce8-9484-739575b65b6e" />
 <img width="1881" height="921" alt="image" src="https://github.com/user-attachments/assets/4f68e050-3647-403e-9eee-51825a7cf489" />
 <img width="1888" height="918" alt="image" src="https://github.com/user-attachments/assets/94a64acf-8466-4113-8fc7-a6936437673d" />
+<img width="1890" height="919" alt="image" src="https://github.com/user-attachments/assets/94f4167c-865d-43c0-899b-dc1be318a325" />
 <img width="1884" height="922" alt="image" src="https://github.com/user-attachments/assets/7ddf22a8-fdce-44ee-a59c-afe3ca3d63cd" />
 <img width="1885" height="924" alt="image" src="https://github.com/user-attachments/assets/ffc67f3c-0666-4429-ad9f-9b10fe871fbf" />
 <img width="1886" height="921" alt="image" src="https://github.com/user-attachments/assets/19c5822e-6054-48b7-92d1-18cdbc088d2e" />
