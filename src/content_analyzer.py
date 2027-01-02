@@ -302,6 +302,11 @@ def detect_keywords(text: str, keywords: list[str]) -> list[str]:
 
 
 
+DISCLAIMER = re.compile(
+    r"\b(?:will never|would never|never|will not|won't|do not|don't)\s+"
+    r"(?:ask|request)\b(?:(?!\bbut\b)[^.!?,;\n])*", re.IGNORECASE)
+
+
 
 def analyze_text_content(text: str) -> dict:
     """
@@ -317,6 +322,10 @@ def analyze_text_content(text: str) -> dict:
     These findings are indicators for further investigation,
     not a standalone phishing verdict.
     """
+    
+    # "We will never ask for your password" is a warning, not a request.
+    if isinstance(text, str):
+        text = DISCLAIMER.sub(" ", text)
 
     # Normalize the email text before analyzing it.
     normalized_text = normalize_text(text)

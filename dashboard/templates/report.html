@@ -7,11 +7,17 @@
 {{f|length}} rule(s) fired{% if f %}; the strongest was “{{(f|sort(attribute='points',reverse=true))[0].title}}”{% endif %}.</div></section>
 {% set rv=r.analyst or {} %}<section id="review"><h2>Analyst review</h2>
 <p><b>Status:</b> {{c.status}} &nbsp; <b>Verdict:</b> {{rv.verdict or 'undetermined'}}</p>
+<p><b>Assigned to:</b> {{rv.assignee or 'nobody'}}</p>
+{% if rv.escalated_to %}<div class="alert"><b>Escalated, waiting for {{(r.role_names or {}).get(rv.escalated_to, rv.escalated_to)}}.</b>
+{% if r.editable and r.access.role in [rv.escalated_to,'admin','soc_manager'] %}<form method="post" action="/cases/{{c.case_id}}/accept"><button>Accept case</button></form>{% endif %}</div>{% endif %}
+{% for x in rv.escalations or [] %}<p class="mut">{{x.time}}: {{x.by}} escalated to {{x.to|replace('_',' ')}}. {{x.reason}}{% if x.accepted_by %} Accepted by {{x.accepted_by}}.{% endif %}</p>{% endfor %}
+{% if r.editable and r.access.can_escalate and r.access.targets %}<form method="post" action="/cases/{{c.case_id}}/escalate"><select name="to" aria-label="Escalate to">{% for id,name in r.access.targets %}<option value="{{id}}">{{name}}</option>{% endfor %}</select> <input name="reason" size="50" maxlength="1000" placeholder="Why does this need escalation?" aria-label="Reason" required> <button>Escalate</button></form>{% endif %}
+{% if r.editable and r.access.can_review %}<form method="post" action="/cases/{{c.case_id}}/assign"><label>Owner <select name="assignee"><option value="">nobody</option>{% for u in r.users %}<option {{'selected' if u==rv.assignee}}>{{u}}</option>{% endfor %}</select></label> <button>Assign</button></form>{% endif %}
 {% for n in rv.notes or [] %}<div class="alert"><b>{{n.author}}</b> <span class="mut">{{n.time}}</span><br><span style="white-space:pre-wrap">{{n.text}}</span></div>{% else %}<p class="mut">No notes yet.</p>{% endfor %}
-{% if r.editable %}<form method="post" action="/cases/{{c.case_id}}/review">
-<p><label>Status <select name="status">{% for s in ['open','investigating','closed'] %}<option {{'selected' if s==c.status}}>{{s}}</option>{% endfor %}</select></label>
+{% if r.editable and r.access.can_review %}<form method="post" action="/cases/{{c.case_id}}/review">
+<p><label>Status <select name="status">{% for s in ['new','in progress','escalated','resolved'] if s != 'escalated' or rv.escalated_to %}<option {{'selected' if s==c.status}}>{{s}}</option>{% endfor %}</select></label>
 <label>Verdict <select name="verdict">{% for v in ['undetermined','true positive','false positive'] %}<option {{'selected' if v==rv.verdict}}>{{v}}</option>{% endfor %}</select></label>
-<label>Your name <input name="author" maxlength="60"></label></p>
+</p>
 <p><textarea name="note" rows="4" maxlength="2000" style="width:100%;font:inherit" aria-label="Note" placeholder="What did you check, and what did you find?"></textarea></p>
 <button>Save review</button></form>{% endif %}</section>
 <section><h2>How the score was built</h2><div class="scroll"><table><tr><th>Rule</th><th>Layer</th><th>Finding and why it matters</th><th>Points</th><th>Share</th></tr>

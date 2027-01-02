@@ -16,6 +16,9 @@ from html.parser import HTMLParser
 # Import unescape to decode HTML entities in URLs.
 from html import unescape
 
+import io
+from bs4 import BeautifulSoup
+
 
 def extract_email_body(email_message) -> dict:
     """
@@ -302,6 +305,71 @@ def extract_attachments(email_message) -> list:
     return attachments
 
 
+
+URL_PATTERN = re.compile(r"https?://[^\s<>\"']+", re.IGNORECASE)
+MAX_BYTES = 5 * 1024 * 1024
+
+
+def _qr_links(payload: bytes) -> list:
+    import zxingcpp
+    from PIL import Image
+
+    image = Image.open(io.BytesIO(payload))
+    if image.width * image.height > 20_000_000:
+        return []
+    codes = zxingcpp.read_barcodes(image.convert("L"))
+    return [url for code in codes for url in URL_PATTERN.findall(code.text)]
+
+
+def _pdf_links(payload: bytes) -> list:
+    from pypdf import PdfReader
+
+    links = []
+    for page in PdfReader(io.BytesIO(payload)).pages[:10]:
+        links += URL_PATTERN.findall(page.extract_text() or "")
+        for annotation in page.get("/Annots") or []:
+            target = str(annotation.get_object().get("/A", {}).get("/URI", ""))
+            links += URL_PATTERN.findall(target)
+    return links
+
+
+def _html_links(payload: bytes) -> list:
+    text = payload.decode("utf-8", errors="replace")
+    soup = BeautifulSoup(text, "html.parser")
+    links = [str(tag.get("href") or tag.get("action") or "")
+             for tag in soup.find_all(["a", "form"])]
+    return URL_PATTERN.findall(" ".join(links) + " " + text)
+
+
+def find_hidden_links(email_message) -> list:
+    """Return links found in images and attachments. Nothing is opened or run."""
+    found = []
+    for part in email_message.walk():
+        if part.is_multipart():
+            continue
+        name = (part.get_filename() or "").lower()
+        content_type = part.get_content_type()
+        attached = bool(name) or part.get_content_disposition() == "attachment"
+        if content_type.startswith("image/"):
+            reader, origin = _qr_links, "qr_code"
+        elif name.endswith(".pdf") or content_type == "application/pdf":
+            reader, origin = _pdf_links, "pdf"
+        elif attached and (name.endswith((".html", ".htm")) or content_type == "text/html"):
+            reader, origin = _html_links, "html_attachment"
+        else:
+            continue
+        payload = part.get_payload(decode=True) or b""
+        if not payload or len(payload) > MAX_BYTES:
+            continue
+        try:
+            links = reader(payload)
+        except Exception:  # Malformed files must never stop the analysis.
+            continue
+        for url in dict.fromkeys(link.rstrip(".,;:!?)]}") for link in links):
+            found.append({"url": url, "origin": origin, "filename": name or "inline image"})
+    return found[:20]
+
+
 #============================
 def parse_email_bytes(raw_email: bytes) -> dict:
     """
@@ -341,6 +409,9 @@ def parse_email_bytes(raw_email: bytes) -> dict:
     
     # Extract URLs from the email body.
     urls = extract_urls(body)
+    # Add links hidden in QR codes and attachments, so every check sees them.
+    hidden_urls = find_hidden_links(email_message)
+    urls = list(dict.fromkeys(urls + [item["url"] for item in hidden_urls]))
     
     # Extract metadata about the email attachments.
     attachments = extract_attachments(email_message)
@@ -361,6 +432,7 @@ def parse_email_bytes(raw_email: bytes) -> dict:
         "authentication": authentication,
         "body": body,
         "urls": urls,
+        "hidden_urls": hidden_urls,
         "attachments": attachments,
     }
 

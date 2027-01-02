@@ -40,6 +40,7 @@ from src.attachment_analyzer import analyze_attachment_signals
 import ipaddress
 import re
 from src.virus_total_client import lookup_file_hash
+from email.utils import parseaddr
 
 
 # Risk score boundaries used to determine the final severity.
@@ -1017,7 +1018,49 @@ def evaluate_virustotal_rules(attachment_signals: dict) -> list:
     return findings
 
 
+# Brand name in a sender's display name, and the domains it really uses.
+BRANDS = {
+    "paypal": {"paypal.com"},
+    "microsoft": {"microsoft.com", "microsoftonline.com", "office.com"},
+    "google": {"google.com"},
+    "apple": {"apple.com"},
+    "amazon": {"amazon.com", "amazon.co.uk", "amazon.eg"},
+    "netflix": {"netflix.com"},
+    "facebook": {"facebook.com", "facebookmail.com"},
+}
 
+
+def evaluate_extra_rules(parsed_email: dict) -> list:
+    """Rules for hidden links and display-name spoofing."""
+    findings = []
+    hidden = parsed_email.get("hidden_urls") or []
+    qr = [item for item in hidden if item["origin"] == "qr_code"]
+    files = [item for item in hidden if item["origin"] != "qr_code"]
+
+    if qr:
+        findings.append(create_finding(
+            rule_id="ATT-005", category="attachment", title="QR code contains a link",
+            description="A link inside an image can slip past ordinary link scanners.",
+            points=20, evidence={"links": qr}))
+    if files:
+        findings.append(create_finding(
+            rule_id="ATT-006", category="attachment", title="Link inside an attachment",
+            description="The link is inside a file instead of the message body.",
+            points=10, evidence={"links": files}))
+
+    name, address = parseaddr((parsed_email.get("headers") or {}).get("from") or "")
+    domain = address.rpartition("@")[2].lower()
+    for brand, real in BRANDS.items():
+        if (domain and re.search(rf"\b{brand}\b", name, re.IGNORECASE)
+                and not any(domain == d or domain.endswith("." + d) for d in real)):
+            findings.append(create_finding(
+                rule_id="HDR-005", category="header",
+                title="Sender name imitates a brand",
+                description="The display name uses a brand the sending domain does not belong to.",
+                points=20, evidence={"display_name": name, "sender_domain": domain}))
+            break
+
+    return findings
 
 
 
@@ -1090,6 +1133,7 @@ def analyze_parsed_email(
         + attachment_findings
         + evaluate_sender_ip_rules(parsed_email)
         + evaluate_payment_fraud_rules(parsed_email)
+        + evaluate_extra_rules(parsed_email)
     )
 
     # Calculate the risk score using rule-based findings only.

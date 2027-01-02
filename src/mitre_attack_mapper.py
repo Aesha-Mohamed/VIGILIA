@@ -347,11 +347,11 @@ def map_additional(analysis_result: dict, parsed_email: dict) -> list:
             "The message seeks credentials through a form or link.", harvest))
 
     headers = rules & {"HDR-001", "HDR-002", "HDR-003", "HDR-004"}
-    if "URL-005" in rules or ("CNT-003" in rules and headers):
+    if rules & {"URL-005", "HDR-005"} or ("CNT-003" in rules and headers):
         mappings.append(_mapping(
             "T1684.001", "Social Engineering: Impersonation", "Stealth", "medium",
             "Lookalike domain, or impersonation wording with header anomalies.",
-            headers | (rules & {"URL-005", "CNT-003"})))
+            headers | (rules & {"URL-005", "HDR-005", "CNT-003"})))
 
     if "HDR-003" in rules:
         mappings.append(_mapping(

@@ -13,7 +13,7 @@ from functools import lru_cache
 from src.threat_intel import enrich_indicator
 from src.threat_intel_database import database_connection
 
-from flask import Flask, abort, redirect, render_template
+from flask import Flask, abort, redirect, render_template, session
 from flask import request as flask_request
 
 request = flask_request
@@ -27,6 +27,7 @@ import ipaddress
 from src.threat_intel_database import add_allowlist_entry, remove_allowlist_entry
 from src.threat_feed_parser import normalize_feed_domain, normalize_feed_url
 import os
+from dashboard.auth import init_auth
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -37,7 +38,12 @@ app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
 app.jinja_env.filters["defang"] = lambda v: str(v).replace("http", "hxxp").replace(".", "[.]")
 
 
-STATUSES = ("open", "investigating", "closed")
+init_auth(app, CASES)
+
+
+STATUSES = ("new", "in progress", "escalated", "resolved")
+# Names used by cases saved before these statuses existed.
+OLD_STATUSES = {"open": "new", "investigating": "in progress", "closed": "resolved"}
 VERDICTS = ("undetermined", "true positive", "false positive")
 
 
@@ -51,7 +57,8 @@ def load_case(path: Path) -> dict:
             review.update(json.loads(review_path.read_text(encoding="utf-8")))
         except (OSError, ValueError):
             app.logger.warning("Unreadable analyst review: %s", review_path)
-    case["case"]["status"] = review.get("status", case["case"]["status"])
+    status = review.get("status", case["case"]["status"])
+    case["case"]["status"] = OLD_STATUSES.get(status, status)
     case["analyst"] = review
     return case
 
@@ -384,6 +391,7 @@ def triage():
         reason = form.get("reason", "").strip()[:500]
         author = form.get("author", "").strip()[:60]
         expires = form.get("expires", "").strip()
+        author = session["user"]
         if (action not in ("add", "remove") or list_name not in ("blocklist", "allowlist")
                 or kind not in ("url", "domain", "ip")):
             abort(400)
@@ -430,6 +438,10 @@ def case_report(case_id):
         abort(404)
     case = load_case(path)
     case["editable"] = True
+    case["users"] = app.jinja_env.globals["user_names"]()
+    case["access"] = app.extensions["vigilia_access"]()
+    case["role_names"] = {r: app.jinja_env.globals["role_name"](r)
+                          for r in [case["analyst"].get("escalated_to")] if r}
     return generate_html_report(case)
 
 
@@ -445,6 +457,7 @@ def review_case(case_id):
     verdict = request.form.get("verdict")
     note = request.form.get("note", "").strip()
     author = request.form.get("author", "").strip() or "Analyst"
+    author = session["user"]
     if status not in STATUSES or verdict not in VERDICTS:
         abort(400, "Invalid status or verdict.")
     if len(note) > 2000 or len(author) > 60:
@@ -452,6 +465,12 @@ def review_case(case_id):
 
     case = load_case(path)
     review = case["analyst"]
+    if status == "escalated" and not review.get("escalated_to"):
+        abort(400, "Use the Escalate button to escalate a case.")
+    if status == "resolved" and verdict == "undetermined":
+        abort(400, "Choose a verdict before resolving a case.")
+    if status != "escalated":
+        review["escalated_to"] = ""
     case["case"]["status"] = review["status"] = status
     review["verdict"] = verdict
     if note:
